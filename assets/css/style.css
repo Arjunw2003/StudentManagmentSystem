@@ -1,0 +1,747 @@
+/* =====================================
+   1. Global Styling
+===================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f4f7fc;
+    color: #1e293b;
+    min-height: 100vh;
+}
+
+/* =====================================
+   2. Sidebar Styling
+===================================== */
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #111827, #1e293b);
+    padding: 25px 18px;
+    color: #ffffff;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 5px 0 20px rgba(15, 23, 42, 0.12);
+}
+
+.sidebar h4 {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 5px 10px;
+    color: #ffffff;
+}
+
+.sidebar hr {
+    border-color: rgba(255, 255, 255, 0.15);
+    margin: 22px 0;
+}
+
+.sidebar .nav {
+    gap: 8px;
+}
+
+.sidebar .nav-item {
+    width: 100%;
+}
+
+.sidebar .nav-link {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 10px;
+    color: #cbd5e1;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.sidebar .nav-link:hover {
+    background: rgba(59, 130, 246, 0.18);
+    color: #ffffff;
+    padding-left: 22px;
+}
+
+.sidebar .nav-link:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+.sidebar form {
+    width: 100%;
+}
+
+.sidebar form button {
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+/* =====================================
+   3. Main Dashboard Area
+===================================== */
+
+.main-content {
+    margin-left: 260px;
+    padding: 35px;
+    min-height: 100vh;
+}
+
+.main-content h2 {
+    font-size: 29px;
+    font-weight: 700;
+    color: #172554;
+    margin-bottom: 12px;
+}
+
+.main-content p {
+    color: #64748b;
+    font-size: 16px;
+    margin-bottom: 25px;
+}
+
+/* =====================================
+   4. Dashboard Welcome Section
+===================================== */
+
+.dashboard-header {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #ffffff;
+    padding: 30px;
+    border-radius: 18px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 25px rgba(37, 99, 235, 0.18);
+}
+
+.dashboard-header h2 {
+    color: #ffffff;
+    margin-bottom: 10px;
+}
+
+.dashboard-header p {
+    color: #e0e7ff;
+    margin-bottom: 0;
+}
+
+/* =====================================
+   5. Dashboard Cards
+===================================== */
+
+.dashboard-card {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 15px;
+    border: 1px solid #e8edf5;
+    box-shadow: 0 5px 18px rgba(15, 23, 42, 0.04);
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 25px rgba(15, 23, 42, 0.09);
+}
+
+.dashboard-card h5 {
+    font-size: 15px;
+    color: #64748b;
+    margin-bottom: 12px;
+}
+
+.dashboard-card h3 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+/* =====================================
+   6. Buttons
+===================================== */
+
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    padding: 9px 17px;
+    transition: all 0.25s ease;
+}
+
+.btn-primary {
+    background: #2563eb;
+    border-color: #2563eb;
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.btn-secondary {
+    background: #64748b;
+    border-color: #64748b;
+}
+
+/* =====================================
+   7. Tables
+===================================== */
+
+.table {
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.table thead th {
+    background: #eef2ff;
+    color: #334155;
+    font-weight: 600;
+    padding: 14px;
+}
+
+.table tbody td {
+    padding: 13px;
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background: #f8faff;
+}
+
+/* =====================================
+   8. Forms
+===================================== */
+
+.form-control,
+.form-select {
+    padding: 11px 13px;
+    border: 1px solid #dbe2ea;
+    border-radius: 8px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+/* =====================================
+   9. Responsive Design
+===================================== */
+
+@media (max-width: 768px) {
+
+    .sidebar {
+        width: 210px;
+        padding: 20px 12px;
+    }
+
+    .sidebar h4 {
+        font-size: 17px;
+    }
+
+    .sidebar .nav-link {
+        font-size: 13px;
+        padding: 11px;
+    }
+
+    .main-content {
+        margin-left: 210px;
+        padding: 20px 15px;
+    }
+
+    .main-content h2 {
+        font-size: 23px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .sidebar {
+        width: 70px;
+        padding: 20px 7px;
+    }
+
+    .sidebar h4 {
+        font-size: 10px;
+        text-align: center;
+        padding: 5px 0;
+    }
+
+    .sidebar .nav-link {
+        font-size: 11px;
+        padding: 12px 5px;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .main-content {
+        margin-left: 70px;
+        padding: 15px 10px;
+    }
+}
+
+
+/* =========================================
+   DASHBOARD CSS
+========================================= */
+
+.role-dashboard {
+    padding: 5px 0;
+}
+
+/* Welcome Banner */
+.role-welcome {
+    padding: 35px;
+    border-radius: 18px;
+    color: #ffffff;
+    margin-bottom: 32px;
+    background: linear-gradient(135deg, #0f766e, #2563eb);
+    box-shadow: 0 10px 25px rgba(37, 99, 235, 0.15);
+}
+
+.role-welcome.viewer-theme {
+    background: linear-gradient(135deg, #6d28d9, #2563eb);
+}
+
+.role-welcome h2 {
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.role-welcome p {
+    color: #e0f2fe;
+    margin-bottom: 0;
+}
+
+/* Section Heading */
+.role-section-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 8px;
+}
+
+.role-section-subtitle {
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+/* Clickable Cards */
+.role-stat-link {
+    display: block;
+    height: 100%;
+    text-decoration: none;
+    color: inherit;
+}
+
+.role-stat-link:hover {
+    color: inherit;
+}
+
+.role-stat-card {
+    height: 100%;
+    min-height: 205px;
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid #e8edf5;
+    box-shadow: 0 5px 18px rgba(15, 23, 42, 0.05);
+    transition: all 0.3s ease;
+}
+
+.role-stat-link:hover .role-stat-card {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.10);
+}
+
+.role-stat-icon {
+    width: 55px;
+    height: 55px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 20px;
+}
+
+.role-icon-blue {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.role-icon-green {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.role-icon-red {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.role-icon-purple {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+.role-stat-card h6 {
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.role-stat-card h3 {
+    color: #1e293b;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+.role-stat-card small {
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Quick Action */
+.role-action-card {
+    background: #ffffff;
+    border: 1px solid #e8edf5;
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 30px;
+    box-shadow: 0 5px 18px rgba(15, 23, 42, 0.04);
+}
+
+.role-action-card h5 {
+    color: #1e293b;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.role-action-card p {
+    color: #64748b;
+    margin-bottom: 18px;
+}
+
+.role-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 9px;
+    background: #2563eb;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: 0.3s ease;
+}
+
+.role-action-btn:hover {
+    background: #1d4ed8;
+    color: #ffffff;
+    transform: translateY(-2px);
+}
+
+/* Keyboard Accessibility */
+.role-stat-link:focus-visible,
+.role-action-btn:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 4px;
+    border-radius: 12px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .role-welcome {
+        padding: 25px;
+    }
+
+    .role-welcome h2 {
+        font-size: 23px;
+    }
+
+    .role-stat-card {
+        min-height: 180px;
+    }
+}
+
+
+
+
+/* Viewwww */
+
+
+
+/* =====================================
+   DETAILS PAGE DESIGN
+===================================== */
+
+.details-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 10px;
+}
+
+/* Page Heading */
+
+.details-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.details-heading h2 {
+    font-size: 27px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 5px;
+}
+
+.details-heading p {
+    color: #64748b;
+    margin: 0;
+    font-size: 14px;
+}
+
+
+/* Main Profile Card */
+
+.profile-card {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+
+
+/* Profile Header */
+
+.profile-header {
+    text-align: center;
+    padding: 35px 20px;
+    background: linear-gradient(135deg, #eff6ff, #f8fafc);
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.student-profile-image,
+.student-profile-placeholder,
+.user-profile-placeholder {
+    width: 115px;
+    height: 115px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin: 0 auto 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 4px solid #ffffff;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+}
+
+.student-profile-placeholder {
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 42px;
+    font-weight: 700;
+}
+
+.user-profile-placeholder {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: #ffffff;
+    font-size: 42px;
+    font-weight: 700;
+}
+
+.profile-header h3 {
+    font-size: 23px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 7px;
+}
+
+.profile-email {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+
+/* Course and Role Badge */
+
+.course-badge,
+.role-badge {
+    display: inline-block;
+    padding: 7px 18px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.course-badge {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.role-badge {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+
+/* Details Sections */
+
+.details-section {
+    padding: 25px 30px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.section-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 22px;
+}
+
+.section-title span {
+    margin-right: 7px;
+}
+
+
+/* Details Grid */
+
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.detail-item {
+    background: #f8fafc;
+    padding: 15px 18px;
+    border-radius: 10px;
+    border: 1px solid #edf0f5;
+    min-width: 0;
+}
+
+.detail-item label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    letter-spacing: 0.4px;
+}
+
+.detail-item p {
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+
+/* Address */
+
+.address-item {
+    width: 100%;
+}
+
+
+/* Status Badges */
+
+.status-badge {
+    display: inline-block;
+    padding: 6px 15px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-badge.active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-badge.inactive {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+
+/* Action Buttons */
+
+.profile-actions {
+    padding: 22px 30px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+
+/* Hover Effects */
+
+.detail-item {
+    transition: all 0.25s ease;
+}
+
+.detail-item:hover {
+    border-color: #bfdbfe;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+
+/* Responsive Design */
+
+@media (max-width: 768px) {
+
+    .details-container {
+        padding: 15px 5px;
+    }
+
+    .details-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .details-heading h2 {
+        font-size: 23px;
+    }
+
+    .details-section {
+        padding: 20px 15px;
+    }
+
+    .details-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .profile-actions {
+        padding: 20px 15px;
+    }
+
+}

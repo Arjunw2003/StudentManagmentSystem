@@ -1,0 +1,283 @@
+<?php
+
+// 1. Database and Security Files
+require_once "../../config/database.php";
+require_once "../../functions/auth_functions.php";
+require_once "../../functions/permission_functions.php";
+require_once "../../core/CSRF.php";
+
+// 2. Admin Authentication
+$user = requireRole($conn, ["Admin"]);
+
+// 3. Permission Check
+requirePermission($conn, $user, "user.view");
+
+// 4. Project URL
+$baseUrl = "/InternshipTask/StudentManagementSystem";
+
+// 5. Fetch All Users
+$sql = "SELECT
+            users.id,
+            users.name,
+            users.email,
+            users.status,
+            users.created_at,
+            roles.role_name
+        FROM users
+        INNER JOIN roles ON users.role_id = roles.id
+        ORDER BY users.id ASC";
+
+$result = mysqli_query($conn, $sql);
+
+if (!$result) {
+    die("User Query Failed");
+}
+
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>User Management</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
+
+</head>
+
+<body>
+
+    <?php include "../../includes/sidebar.php"; ?>
+
+    <div class="main-content">
+
+        <div class="container-fluid">
+
+            <!-- 6. Page Header -->
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+
+                <h2>User Management</h2>
+
+                <?php if (hasPermission($conn, $user, "user.create")): ?>
+
+                    <a href="<?php echo $baseUrl; ?>/admin/users/create.php" class="btn btn-primary">
+                        + Add User
+                    </a>
+
+                <?php endif; ?>
+
+            </div>
+
+
+            <!-- 7. Success Messages -->
+
+            <?php if (isset($_GET["created"])): ?>
+
+                <div class="alert alert-success">
+                    User created successfully.
+                </div>
+
+            <?php endif; ?>
+
+            <?php if (isset($_GET["updated"])): ?>
+
+                <div class="alert alert-success">
+                    User updated successfully.
+                </div>
+
+            <?php endif; ?>
+
+            <?php if (isset($_GET["deleted"])): ?>
+
+                <div class="alert alert-success">
+                    User deleted successfully.
+                </div>
+
+            <?php endif; ?>
+
+
+            <!-- 8. Users Table -->
+
+            <div class="card shadow-sm">
+
+                <div class="card-header">
+                    <h5 class="mb-0">All Users</h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered table-hover align-middle">
+
+                            <thead class="table-dark">
+
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Created At</th>
+                                    <th>Action</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <?php
+
+                                $srNo = 1;
+
+                                if (mysqli_num_rows($result) > 0):
+
+                                    while ($row = mysqli_fetch_assoc($result)):
+
+                                        ?>
+
+                                        <tr>
+
+                                            <!-- Serial Number -->
+                                            <td><?php echo $srNo++; ?></td>
+
+                                            <!-- User Name -->
+                                            <td>
+                                                <?php echo htmlspecialchars($row["name"]); ?>
+                                            </td>
+
+                                            <!-- Email -->
+                                            <td>
+                                                <?php echo htmlspecialchars($row["email"]); ?>
+                                            </td>
+
+                                            <!-- Role -->
+                                            <td>
+                                                <span class="badge bg-primary">
+                                                    <?php echo htmlspecialchars($row["role_name"]); ?>
+                                                </span>
+                                            </td>
+
+                                            <!-- Status -->
+                                            <td>
+
+                                                <?php if ($row["status"] === "Active"): ?>
+
+                                                    <span class="badge bg-success">
+                                                        Active
+                                                    </span>
+
+                                                <?php else: ?>
+
+                                                    <span class="badge bg-danger">
+                                                        Inactive
+                                                    </span>
+
+                                                <?php endif; ?>
+
+                                            </td>
+
+                                            <!-- Created Date -->
+                                            <td>
+                                                <?php echo htmlspecialchars($row["created_at"]); ?>
+                                            </td>
+
+                                            <!-- Action Buttons -->
+                                            <td>
+
+                                                <a href="<?php echo $baseUrl; ?>/admin/users/view.php?id=<?php echo (int) $row['id']; ?>"
+                                                    class="btn btn-sm btn-info text-white mb-1">
+                                                    View
+                                                </a>
+
+                                                <?php if (hasPermission($conn, $user, "user.update")): ?>
+
+                                                    <a href="<?php echo $baseUrl; ?>/admin/users/edit.php?id=<?php echo (int) $row['id']; ?>"
+                                                        class="btn btn-sm btn-warning mb-1">
+                                                        Edit
+                                                    </a>
+
+                                                <?php endif; ?>
+
+                                                <?php if (hasPermission($conn, $user, "user.delete")): ?>
+
+                                                    <?php if ((int) $row["id"] !== (int) $user["id"]): ?>
+
+                                                        <form action="<?php echo $baseUrl; ?>/admin/users/delete.php" method="POST"
+                                                            style="display:inline;"
+                                                            onsubmit="return confirm('Are you sure you want to delete this user?');">
+
+                                                            <input type="hidden" name="user_id" value="<?php echo (int) $row['id']; ?>">
+
+                                                            <input type="hidden" name="csrf_token"
+                                                                value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
+
+                                                            <button type="submit" class="btn btn-sm btn-danger mb-1">
+                                                                Delete
+                                                            </button>
+
+                                                        </form>
+
+                                                    <?php else: ?>
+
+                                                        <span class="text-muted small">
+                                                            Your Account
+                                                        </span>
+
+                                                    <?php endif; ?>
+
+                                                <?php endif; ?>
+
+                                            </td>
+
+                                        </tr>
+
+                                        <?php
+
+                                    endwhile;
+
+                                else:
+
+                                    ?>
+
+                                    <tr>
+                                        <td colspan="7" class="text-center">
+                                            No Users Found.
+                                        </td>
+                                    </tr>
+
+                                <?php endif; ?>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>
+
+<?php
+
+mysqli_free_result($result);
+mysqli_close($conn);
+
+?>
