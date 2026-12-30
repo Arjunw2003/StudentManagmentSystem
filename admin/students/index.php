@@ -847,28 +847,22 @@ if (!$result) {
 
                                     <!-- VIEW STUDENT BUTTON -->
 
-                                    <a
-                                        href="<?php echo $baseUrl; ?>/admin/students/view.php?id=<?php echo (int)$student['id']; ?>"
-                                        class="btn btn-sm btn-info text-white mb-1"
-                                    >
-
+                                    <button
+                                        type="button"
+                                        class="btn btn-info btn-sm"
+                                        onclick="viewStudent(<?php echo (int)$student['id']; ?>)">
                                         View
-
-                                    </a>
+                                    </button>
 
 
                                     <!-- EDIT STUDENT BUTTON -->
 
                                     <?php if (hasPermission($conn, $user, "student.update")): ?>
 
-                                        <a
-                                            href="<?php echo $baseUrl; ?>/admin/students/edit.php?id=<?php echo (int)$student['id']; ?>"
-                                            class="btn btn-sm btn-warning mb-1"
-                                        >
-
-                                            Edit
-
-                                        </a>
+                                 <a href="create.php?id=<?php echo (int)$student['id']; ?>"
+                                    class="btn btn-warning btn-sm">
+                                    Edit
+                                </a>
 
                                     <?php endif; ?>
 
@@ -990,6 +984,97 @@ if (!$result) {
 
 </div>
 
+
+<!-- Student View Modal -->
+<div class="modal fade" id="studentViewModal" tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">Student Profile</h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body" id="studentModalBody">
+
+                <div class="text-center p-4">
+                    Loading student details...
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Student Modal Script -->
+<script>
+
+function viewStudent(studentId) {
+
+    const modalElement = document.getElementById("studentViewModal");
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+    const modalBody = document.getElementById("studentModalBody");
+
+    modalBody.innerHTML = `
+        <div class="text-center p-4">
+            Loading student details...
+        </div>
+    `;
+
+    modal.show();
+
+    fetch("view.php?id=" + encodeURIComponent(studentId), {
+        method: "GET",
+        credentials: "same-origin"
+    })
+
+    .then(response => {
+
+        if (!response.ok) {
+            throw new Error("Unable to load student details.");
+        }
+
+        return response.text();
+
+    })
+
+    .then(data => {
+
+        modalBody.innerHTML = data;
+
+    })
+
+    .catch(error => {
+
+        modalBody.innerHTML = `
+            <div class="alert alert-danger">
+                Failed to load student details.
+            </div>
+        `;
+
+    });
+
+}
+
+</script>
 
 <!-- ======================================================
      23. BOOTSTRAP JAVASCRIPT

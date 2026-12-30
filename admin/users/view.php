@@ -1,20 +1,16 @@
 <?php
 
-// 1. Required Files
 require_once "../../config/database.php";
 require_once "../../functions/auth_functions.php";
 require_once "../../functions/permission_functions.php";
 
-// 2. Authentication
+// 1. Authentication
 $user = requireRole($conn, ["Admin"]);
 
-// 3. Permission
+// 2. Permission
 requirePermission($conn, $user, "user.view");
 
-// 4. Project URL
-$baseUrl = "/InternshipTask/StudentManagementSystem";
-
-// 5. Validate User ID
+// 3. Validate User ID
 $userId = filter_var(
     $_GET["id"] ?? "",
     FILTER_VALIDATE_INT
@@ -25,7 +21,7 @@ if (!$userId || $userId <= 0) {
     exit("Invalid User ID.");
 }
 
-// 6. Fetch User Details
+// 4. Fetch User Details
 $sql = "SELECT
             users.name,
             users.email,
@@ -54,161 +50,95 @@ $userData = mysqli_fetch_assoc($result);
 mysqli_stmt_close($stmt);
 
 if (!$userData) {
-
     http_response_code(404);
     exit("User Not Found.");
-
 }
 
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<!-- User Profile Content -->
 
-<head>
+<div class="profile-card user-profile-card">
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Profile Header -->
+    <div class="profile-header">
 
-    <title>User Profile</title>
+        <div class="user-profile-placeholder">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+            <?php echo strtoupper(substr($userData["name"], 0, 1)); ?>
 
-    <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
+        </div>
 
-</head>
+        <h3>
+            <?php echo htmlspecialchars($userData["name"]); ?>
+        </h3>
 
-<body>
+        <p class="profile-email">
+            <?php echo htmlspecialchars($userData["email"]); ?>
+        </p>
 
-    <?php include "../../includes/sidebar.php"; ?>
+        <span class="role-badge">
+            <?php echo htmlspecialchars($userData["role_name"]); ?>
+        </span>
 
-    <div class="main-content">
+    </div>
 
-        <div class="details-container">
+    <!-- User Information -->
+    <div class="details-section">
 
-            <!-- Page Heading -->
-            <div class="details-heading">
+        <h5 class="section-title">
+            👤 User Information
+        </h5>
 
-                <div>
-                    <h2>User Profile</h2>
-                    <p>View complete user information</p>
-                </div>
+        <div class="details-grid">
 
-                <a href="<?php echo $baseUrl; ?>/admin/users/index.php" class="btn btn-outline-secondary">
-                    ← Back to Users
-                </a>
+            <div class="detail-item">
+
+                <label>Full Name</label>
+
+                <p>
+                    <?php echo htmlspecialchars($userData["name"]); ?>
+                </p>
 
             </div>
 
+            <div class="detail-item">
 
-            <!-- User Profile Card -->
-            <div class="profile-card user-profile-card">
+                <label>Email Address</label>
 
-                <!-- Profile Header -->
-                <div class="profile-header">
+                <p>
+                    <?php echo htmlspecialchars($userData["email"]); ?>
+                </p>
 
-                    <div class="user-profile-placeholder">
+            </div>
 
-                        <?php echo strtoupper(substr($userData["name"], 0, 1)); ?>
+            <div class="detail-item">
 
-                    </div>
+                <label>User Role</label>
 
-                    <h3>
-                        <?php echo htmlspecialchars($userData["name"]); ?>
-                    </h3>
+                <p>
+                    <?php echo htmlspecialchars($userData["role_name"]); ?>
+                </p>
 
-                    <p class="profile-email">
-                        <?php echo htmlspecialchars($userData["email"]); ?>
-                    </p>
+            </div>
 
-                    <span class="role-badge">
-                        <?php echo htmlspecialchars($userData["role_name"]); ?>
+            <div class="detail-item">
+
+                <label>Account Status</label>
+
+                <?php if ($userData["status"] === "Active"): ?>
+
+                    <span class="status-badge active">
+                        Active
                     </span>
 
-                </div>
+                <?php else: ?>
 
+                    <span class="status-badge inactive">
+                        Inactive
+                    </span>
 
-                <!-- User Information -->
-                <div class="details-section">
-
-                    <h5 class="section-title">
-                        <span>👤</span> User Information
-                    </h5>
-
-                    <div class="details-grid">
-
-                        <div class="detail-item">
-
-                            <label>Full Name</label>
-
-                            <p>
-                                <?php echo htmlspecialchars($userData["name"]); ?>
-                            </p>
-
-                        </div>
-
-                        <div class="detail-item">
-
-                            <label>Email Address</label>
-
-                            <p>
-                                <?php echo htmlspecialchars($userData["email"]); ?>
-                            </p>
-
-                        </div>
-
-                        <div class="detail-item">
-
-                            <label>User Role</label>
-
-                            <p>
-                                <?php echo htmlspecialchars($userData["role_name"]); ?>
-                            </p>
-
-                        </div>
-
-                        <div class="detail-item">
-
-                            <label>Account Status</label>
-
-                            <?php if ($userData["status"] === "Active"): ?>
-
-                                <span class="status-badge active">
-                                    Active
-                                </span>
-
-                            <?php else: ?>
-
-                                <span class="status-badge inactive">
-                                    Inactive
-                                </span>
-
-                            <?php endif; ?>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                <!-- Action Buttons -->
-                <div class="profile-actions">
-
-                    <?php if (hasPermission($conn, $user, "user.update")): ?>
-
-                        <a href="<?php echo $baseUrl; ?>/admin/users/edit.php?id=<?php echo (int) $userId; ?>"
-                            class="btn btn-warning">
-                            Edit User
-                        </a>
-
-                    <?php endif; ?>
-
-                    <a href="<?php echo $baseUrl; ?>/admin/users/index.php" class="btn btn-secondary">
-                        Back to Users
-                    </a>
-
-                </div>
+                <?php endif; ?>
 
             </div>
 
@@ -216,13 +146,22 @@ if (!$userData) {
 
     </div>
 
-</body>
+    <!-- Action Buttons -->
+    <div class="profile-actions">
 
-</html>
+        <?php if (hasPermission($conn, $user, "user.update")): ?>
+
+            <a href="<?php echo $baseUrl = '/InternshipTask/StudentManagementSystem'; ?>/admin/users/create.php?id=<?php echo (int) $userId; ?>"
+                class="btn btn-warning">
+                Edit User
+            </a>
+
+        <?php endif; ?>
+
+    </div>
+
+</div>
 
 <?php
-
-mysqli_free_result($result);
 mysqli_close($conn);
-
 ?>

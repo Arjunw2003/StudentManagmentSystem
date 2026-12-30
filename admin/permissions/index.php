@@ -19,7 +19,7 @@ $sql = "SELECT
         FROM users u
         INNER JOIN roles r
             ON u.role_id = r.id
-        WHERE r.role_name IN ('Staff')
+        WHERE r.role_name IN ('Staff','viewer')
         ORDER BY u.id DESC";
 
 $result = mysqli_query($conn, $sql);

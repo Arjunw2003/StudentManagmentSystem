@@ -60,186 +60,110 @@ $baseUrl = "/InternshipTask/StudentManagementSystem";
 
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<!-- Student Profile Content -->
 
-<head>
+<div class="profile-card">
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Profile Header -->
+    <div class="profile-header">
 
-    <title>Student Profile</title>
+        <?php if (!empty($student["photo"])): ?>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+            <img src="<?php echo $baseUrl; ?>/uploads/student_photos/<?php echo rawurlencode(basename($student["photo"])); ?>"
+                alt="Student Photo" class="student-profile-image">
 
-    <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
+        <?php else: ?>
 
-</head>
-
-<body>
-
-    <?php include "../../includes/sidebar.php"; ?>
-
-    <div class="main-content">
-
-        <div class="details-container">
-
-            <!-- Page Heading -->
-            <div class="details-heading">
-
-                <div>
-                    <h2>Student Profile</h2>
-                    <p>View complete student information</p>
-                </div>
-
-                <a href="<?php echo $baseUrl; ?>/admin/students/index.php" class="btn btn-outline-secondary">
-                    ← Back to Students
-                </a>
-
+            <div class="student-profile-placeholder">
+                <?php echo strtoupper(substr($student["first_name"], 0, 1)); ?>
             </div>
 
+        <?php endif; ?>
 
-            <!-- Student Profile Card -->
-            <div class="profile-card">
+        <h3>
+            <?php echo htmlspecialchars($student["first_name"] . " " . $student["last_name"]); ?>
+        </h3>
 
-                <!-- Profile Header -->
-                <div class="profile-header">
+        <p class="profile-email">
+            <?php echo htmlspecialchars($student["email"]); ?>
+        </p>
 
-                    <?php if (!empty($student["photo"])): ?>
+        <span class="course-badge">
+            <?php echo htmlspecialchars($student["course_name"]); ?>
+        </span>
 
-                        <img src="<?php echo $baseUrl; ?>/uploads/student_photos/<?php echo rawurlencode(basename($student["photo"])); ?>"
-                            alt="Student Photo" class="student-profile-image">
+    </div>
 
-                    <?php else: ?>
+    <!-- Personal Information -->
+    <div class="details-section">
 
-                        <div class="student-profile-placeholder">
-                            <?php echo strtoupper(substr($student["first_name"], 0, 1)); ?>
-                        </div>
+        <h5 class="section-title">👤 Personal Information</h5>
 
-                    <?php endif; ?>
+        <div class="details-grid">
 
+            <div class="detail-item">
+                <label>First Name</label>
+                <p><?php echo htmlspecialchars($student["first_name"]); ?></p>
+            </div>
 
-                    <h3>
-                        <?php echo htmlspecialchars($student["first_name"] . " " . $student["last_name"]); ?>
-                    </h3>
+            <div class="detail-item">
+                <label>Last Name</label>
+                <p><?php echo htmlspecialchars($student["last_name"]); ?></p>
+            </div>
 
-                    <p class="profile-email">
-                        <?php echo htmlspecialchars($student["email"]); ?>
-                    </p>
+            <div class="detail-item">
+                <label>Email Address</label>
+                <p><?php echo htmlspecialchars($student["email"]); ?></p>
+            </div>
 
-                    <span class="course-badge">
-                        <?php echo htmlspecialchars($student["course_name"]); ?>
-                    </span>
+            <div class="detail-item">
+                <label>Phone Number</label>
+                <p><?php echo htmlspecialchars($student["phone"] ?? "Not Provided"); ?></p>
+            </div>
 
-                </div>
+            <div class="detail-item">
+                <label>Gender</label>
+                <p><?php echo htmlspecialchars($student["gender"] ?? "Not Provided"); ?></p>
+            </div>
 
+            <div class="detail-item">
+                <label>Date of Birth</label>
+                <p><?php echo htmlspecialchars($student["dob"] ?? "Not Provided"); ?></p>
+            </div>
 
-                <!-- Personal Information -->
-                <div class="details-section">
+        </div>
 
-                    <h5 class="section-title">
-                        <span>👤</span> Personal Information
-                    </h5>
+    </div>
 
-                    <div class="details-grid">
+    <!-- Academic Information -->
+    <div class="details-section">
 
-                        <div class="detail-item">
-                            <label>First Name</label>
-                            <p><?php echo htmlspecialchars($student["first_name"]); ?></p>
-                        </div>
+        <h5 class="section-title">🎓 Academic Information</h5>
 
-                        <div class="detail-item">
-                            <label>Last Name</label>
-                            <p><?php echo htmlspecialchars($student["last_name"]); ?></p>
-                        </div>
+        <div class="details-grid">
 
-                        <div class="detail-item">
-                            <label>Email Address</label>
-                            <p><?php echo htmlspecialchars($student["email"]); ?></p>
-                        </div>
+            <div class="detail-item">
+                <label>Course Name</label>
+                <p><?php echo htmlspecialchars($student["course_name"]); ?></p>
+            </div>
 
-                        <div class="detail-item">
-                            <label>Phone Number</label>
-                            <p><?php echo htmlspecialchars($student["phone"] ?? "Not Provided"); ?></p>
-                        </div>
+            <div class="detail-item">
+                <label>Course Code</label>
+                <p><?php echo htmlspecialchars($student["course_code"]); ?></p>
+            </div>
 
-                        <div class="detail-item">
-                            <label>Gender</label>
-                            <p><?php echo htmlspecialchars($student["gender"] ?? "Not Provided"); ?></p>
-                        </div>
+            <div class="detail-item">
+                <label>Account Status</label>
 
-                        <div class="detail-item">
-                            <label>Date of Birth</label>
-                            <p><?php echo htmlspecialchars($student["dob"] ?? "Not Provided"); ?></p>
-                        </div>
+                <?php if ($student["status"] === "Active"): ?>
 
-                    </div>
+                    <span class="status-badge active">Active</span>
 
-                </div>
+                <?php else: ?>
 
+                    <span class="status-badge inactive">Inactive</span>
 
-                <!-- Academic Information -->
-                <div class="details-section">
-
-                    <h5 class="section-title">
-                        <span>🎓</span> Academic Information
-                    </h5>
-
-                    <div class="details-grid">
-
-                        <div class="detail-item">
-                            <label>Course Name</label>
-                            <p><?php echo htmlspecialchars($student["course_name"]); ?></p>
-                        </div>
-
-                        <div class="detail-item">
-                            <label>Course Code</label>
-                            <p><?php echo htmlspecialchars($student["course_code"]); ?></p>
-                        </div>
-
-                        <div class="detail-item">
-                            <label>Account Status</label>
-
-                            <?php if ($student["status"] === "Active"): ?>
-
-                                <span class="status-badge active">
-                                    Active
-                                </span>
-
-                            <?php else: ?>
-
-                                <span class="status-badge inactive">
-                                    Inactive
-                                </span>
-
-                            <?php endif; ?>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                <!-- Address Information -->
-                <div class="details-section">
-
-                    <h5 class="section-title">
-                        <span>📍</span> Address Information
-                    </h5>
-
-                    <div class="detail-item address-item">
-
-                        <label>Residential Address</label>
-
-                        <p>
-                            <?php echo nl2br(htmlspecialchars($student["address"] ?? "Not Provided")); ?>
-                        </p>
-
-                    </div>
-
-                </div>
-
+                <?php endif; ?>
 
             </div>
 
@@ -247,13 +171,25 @@ $baseUrl = "/InternshipTask/StudentManagementSystem";
 
     </div>
 
-</body>
+    <!-- Address Information -->
+    <div class="details-section">
 
-</html>
+        <h5 class="section-title">📍 Address Information</h5>
+
+        <div class="detail-item address-item">
+
+            <label>Residential Address</label>
+
+            <p>
+                <?php echo nl2br(htmlspecialchars($student["address"] ?? "Not Provided")); ?>
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
 
 <?php
-
-mysqli_free_result($result);
 mysqli_close($conn);
-
 ?>
