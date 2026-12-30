@@ -9,7 +9,6 @@ require_once "../../core/CSRF.php";
 
 // 2. Admin Authentication
 $user = requireRole($conn, ["Admin"]);
-
 // 3. Permission Check
 requirePermission($conn, $user, "user.update");
 
