@@ -11,8 +11,32 @@ require_once "../../core/CSRF.php";
 // 2. Admin Authentication
 $user = requireRole($conn, ["Admin"]);
 
-// 3. Permission Check
-requirePermission($conn, $user, "user.create");
+// 3. Detect Create / Edit Mode
+$isEdit = isset($_GET["id"]);
+
+$userId = 0;
+
+if ($isEdit) {
+
+    $userId = filter_var(
+        $_GET["id"],
+        FILTER_VALIDATE_INT
+    );
+
+    if (!$userId || $userId <= 0) {
+        http_response_code(400);
+        exit("Invalid User ID.");
+    }
+
+    // Edit Permission
+    requirePermission($conn, $user, "user.update");
+
+} else {
+
+    // Create Permission
+    requirePermission($conn, $user, "user.create");
+
+}
 
 // 4. Project Base URL
 $baseUrl = "/InternshipTask/StudentManagementSystem";
@@ -26,7 +50,45 @@ $status = "Active";
 
 $errors = [];
 
-// 6. Fetch Roles (Admin Role Excluded)
+$userData = null;
+
+// 6. Fetch Existing User
+if ($isEdit) {
+
+    $stmt = mysqli_prepare(
+        $conn,
+        "SELECT u.id, u.role_id, u.name, u.email, u.status
+         FROM users u
+         INNER JOIN roles r ON u.role_id = r.id
+         WHERE u.id = ? AND r.role_name != 'Admin'"
+    );
+
+    mysqli_stmt_bind_param($stmt, "i", $userId);
+
+    mysqli_stmt_execute($stmt);
+
+    $result = mysqli_stmt_get_result($stmt);
+
+    if (mysqli_num_rows($result) === 0) {
+
+        http_response_code(404);
+        exit("User Not Found or Admin User Cannot Be Edited.");
+
+    }
+
+    $userData = mysqli_fetch_assoc($result);
+
+    mysqli_stmt_close($stmt);
+
+    // Fill Existing Data
+    $name = $userData["name"];
+    $email = $userData["email"];
+    $roleId = (string)$userData["role_id"];
+    $status = $userData["status"];
+
+}
+
+// 7. Fetch Roles (Admin Excluded)
 $roleQuery = "
     SELECT id, role_name
     FROM roles
@@ -40,54 +102,75 @@ if (!$roleResult) {
     die("Failed to fetch roles.");
 }
 
-// 7. Handle Form Submission
+// 8. Handle Form Submission
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    // 8. CSRF Verification
+    // 9. CSRF Verification
     if (!verifyCSRFToken($_POST["csrf_token"] ?? "")) {
+
         http_response_code(403);
         exit("Invalid CSRF Token.");
+
     }
 
-    // 9. Get Form Data
+    // 10. Get Form Data
     $name = trim($_POST["name"] ?? "");
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
     $roleId = trim($_POST["role_id"] ?? "");
     $status = trim($_POST["status"] ?? "");
 
-    // 10. Validate Name
+    // 11. Validate Name
     if (!validateRequired($name)) {
+
         $errors[] = "Name is required.";
+
     } elseif (!validateName($name)) {
+
         $errors[] = "Enter a valid name.";
+
     }
 
-    // 11. Validate Email
+    // 12. Validate Email
     if (!validateRequired($email)) {
+
         $errors[] = "Email is required.";
+
     } elseif (!validateEmail($email)) {
+
         $errors[] = "Enter a valid email address.";
+
     }
 
-    // 12. Validate Password
-    if (!validateRequired($password)) {
+    // 13. Validate Password
+    if (!$isEdit && !validateRequired($password)) {
+
         $errors[] = "Password is required.";
-    } elseif (!validatePassword($password)) {
+
+    } elseif (
+        $password !== "" &&
+        !validatePassword($password)
+    ) {
+
         $errors[] = "Password must contain at least 8 characters.";
+
     }
 
-    // 13. Validate Role ID
+    // 14. Validate Role
     if (!validatePositiveInteger($roleId)) {
+
         $errors[] = "Please select a valid role.";
+
     }
 
-    // 14. Validate Status
+    // 15. Validate Status
     if (!validateStatus($status)) {
+
         $errors[] = "Please select a valid user status.";
+
     }
 
-    // 15. Check Selected Role Exists and Is Not Admin
+    // 16. Check Selected Role
     if (validatePositiveInteger($roleId)) {
 
         $roleIdValue = (int)$roleId;
@@ -109,89 +192,198 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $roleCheckResult = mysqli_stmt_get_result($roleCheckStmt);
 
         if (mysqli_num_rows($roleCheckResult) === 0) {
+
             $errors[] = "Selected role does not exist or is not allowed.";
+
         }
 
         mysqli_stmt_close($roleCheckStmt);
+
     }
 
-    // 16. Check Duplicate Email
+    // 17. Check Duplicate Email
     if (validateEmail($email)) {
 
-        $emailCheckStmt = mysqli_prepare(
-            $conn,
-            "SELECT id FROM users WHERE email = ?"
-        );
+        if ($isEdit) {
 
-        mysqli_stmt_bind_param(
-            $emailCheckStmt,
-            "s",
-            $email
-        );
+            $emailCheckStmt = mysqli_prepare(
+                $conn,
+                "SELECT id FROM users
+                 WHERE email = ? AND id != ?"
+            );
+
+            mysqli_stmt_bind_param(
+                $emailCheckStmt,
+                "si",
+                $email,
+                $userId
+            );
+
+        } else {
+
+            $emailCheckStmt = mysqli_prepare(
+                $conn,
+                "SELECT id FROM users WHERE email = ?"
+            );
+
+            mysqli_stmt_bind_param(
+                $emailCheckStmt,
+                "s",
+                $email
+            );
+
+        }
 
         mysqli_stmt_execute($emailCheckStmt);
 
         $emailResult = mysqli_stmt_get_result($emailCheckStmt);
 
         if (mysqli_num_rows($emailResult) > 0) {
+
             $errors[] = "Email address already exists.";
+
         }
 
         mysqli_stmt_close($emailCheckStmt);
+
     }
 
-    // 17. Insert User If No Validation Errors
+    // 18. Insert / Update User
     if (empty($errors)) {
-
-        // Hash Password Before Saving
-        $hashedPassword = password_hash(
-            $password,
-            PASSWORD_DEFAULT
-        );
 
         $roleIdValue = (int)$roleId;
 
-        // Prepared INSERT Query
-        $insertStmt = mysqli_prepare(
-            $conn,
-            "INSERT INTO users
-             (role_id, name, email, password, status)
-             VALUES (?, ?, ?, ?, ?)"
-        );
+        if ($isEdit) {
 
-        mysqli_stmt_bind_param(
-            $insertStmt,
-            "issss",
-            $roleIdValue,
-            $name,
-            $email,
-            $hashedPassword,
-            $status
-        );
+            // Edit Mode
 
-        if (mysqli_stmt_execute($insertStmt)) {
+            if ($password !== "") {
 
-            mysqli_stmt_close($insertStmt);
+                // Update With New Password
+                $hashedPassword = password_hash(
+                    $password,
+                    PASSWORD_DEFAULT
+                );
 
-            mysqli_free_result($roleResult);
-            mysqli_close($conn);
+                $stmt = mysqli_prepare(
+                    $conn,
+                    "UPDATE users
+                     SET role_id = ?,
+                         name = ?,
+                         email = ?,
+                         password = ?,
+                         status = ?
+                     WHERE id = ?"
+                );
 
-            // Redirect After Successful User Creation
-            header(
-                "Location: " . $baseUrl .
-                "/admin/users/index.php?created=1"
-            );
+                mysqli_stmt_bind_param(
+                    $stmt,
+                    "issssi",
+                    $roleIdValue,
+                    $name,
+                    $email,
+                    $hashedPassword,
+                    $status,
+                    $userId
+                );
 
-            exit();
+            } else {
+
+                // Update Without Changing Password
+                $stmt = mysqli_prepare(
+                    $conn,
+                    "UPDATE users
+                     SET role_id = ?,
+                         name = ?,
+                         email = ?,
+                         status = ?
+                     WHERE id = ?"
+                );
+
+                mysqli_stmt_bind_param(
+                    $stmt,
+                    "isssi",
+                    $roleIdValue,
+                    $name,
+                    $email,
+                    $status,
+                    $userId
+                );
+
+            }
+
+            if (mysqli_stmt_execute($stmt)) {
+
+                mysqli_stmt_close($stmt);
+
+                mysqli_free_result($roleResult);
+                mysqli_close($conn);
+
+                header(
+                    "Location: " . $baseUrl .
+                    "/admin/users/index.php?updated=1"
+                );
+
+                exit();
+
+            } else {
+
+                $errors[] = "Failed to update user.";
+
+            }
 
         } else {
 
-            $errors[] = "Failed to create user.";
+            // Create Mode
+
+            $hashedPassword = password_hash(
+                $password,
+                PASSWORD_DEFAULT
+            );
+
+            $stmt = mysqli_prepare(
+                $conn,
+                "INSERT INTO users
+                 (role_id, name, email, password, status)
+                 VALUES (?, ?, ?, ?, ?)"
+            );
+
+            mysqli_stmt_bind_param(
+                $stmt,
+                "issss",
+                $roleIdValue,
+                $name,
+                $email,
+                $hashedPassword,
+                $status
+            );
+
+            if (mysqli_stmt_execute($stmt)) {
+
+                mysqli_stmt_close($stmt);
+
+                mysqli_free_result($roleResult);
+                mysqli_close($conn);
+
+                header(
+                    "Location: " . $baseUrl .
+                    "/admin/users/index.php?created=1"
+                );
+
+                exit();
+
+            } else {
+
+                $errors[] = "Failed to create user.";
+
+            }
 
         }
 
-        mysqli_stmt_close($insertStmt);
+        mysqli_stmt_close($stmt);
+
     }
+
 }
 
 ?>
@@ -205,7 +397,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Create User</title>
+    <title>
+        <?php echo $isEdit ? "Edit User" : "Create User"; ?>
+    </title>
 
     <!-- Bootstrap CSS -->
     <link
@@ -230,9 +424,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <div class="container">
 
         <!-- Page Heading -->
-        <h2 class="mb-4">Create New User</h2>
+        <h2 class="mb-4">
 
-        <!-- Display Validation Errors -->
+            <?php echo $isEdit ? "Edit User" : "Create New User"; ?>
+
+        </h2>
+
+        <!-- Validation Errors -->
         <?php if (!empty($errors)): ?>
 
             <div class="alert alert-danger">
@@ -255,7 +453,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         <?php endif; ?>
 
-        <!-- User Registration Form -->
+        <!-- User Form -->
         <div class="card shadow-sm">
 
             <div class="card-body">
@@ -302,17 +500,32 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     <!-- Password -->
                     <div class="mb-3">
 
-                        <label class="form-label">Password</label>
+                        <label class="form-label">
+
+                            <?php echo $isEdit ? "New Password (Optional)" : "Password"; ?>
+
+                        </label>
 
                         <input
                             type="password"
                             name="password"
                             class="form-control"
                             minlength="8"
+                            <?php echo !$isEdit ? "required" : ""; ?>
                         >
 
                         <small class="text-muted">
-                            Password must contain at least 8 characters.
+
+                            <?php if ($isEdit): ?>
+
+                                Leave blank to keep the current password.
+
+                            <?php else: ?>
+
+                                Password must contain at least 8 characters.
+
+                            <?php endif; ?>
+
                         </small>
 
                     </div>
@@ -379,7 +592,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         type="submit"
                         class="btn btn-primary"
                     >
-                        Create User
+
+                        <?php echo $isEdit ? "Update User" : "Create User"; ?>
+
                     </button>
 
                     <!-- Cancel Button -->
@@ -399,13 +614,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </div>
 
 </div>
-<script src="/InternshipTask/StudentManagementSystem/assets/js/validation.js"></script>
+
+<script src="<?php echo $baseUrl; ?>/assets/js/validation.js"></script>
+
 </body>
 </html>
 
 <?php
 
-// 18. Close Database Resources
+// 19. Close Database Resources
 mysqli_free_result($roleResult);
 mysqli_close($conn);
 

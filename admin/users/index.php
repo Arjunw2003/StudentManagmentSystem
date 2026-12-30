@@ -192,15 +192,15 @@ if (!$result) {
                                             <!-- Action Buttons -->
                                             <td>
 
-                                                <a href="<?php echo $baseUrl; ?>/admin/users/view.php?id=<?php echo (int) $row['id']; ?>"
-                                                    class="btn btn-sm btn-info text-white mb-1">
+                                                <button type="button" class="btn btn-info btn-sm"
+                                                    onclick="viewUser(<?php echo (int) $row['id']; ?>)">
                                                     View
-                                                </a>
+                                                </button>
 
                                                 <?php if (hasPermission($conn, $user, "user.update")): ?>
 
-                                                    <a href="<?php echo $baseUrl; ?>/admin/users/edit.php?id=<?php echo (int) $row['id']; ?>"
-                                                        class="btn btn-sm btn-warning mb-1">
+                                                    <a href="create.php?id=<?php echo (int) $row['id']; ?>"
+                                                        class="btn btn-warning btn-sm">
                                                         Edit
                                                     </a>
 
@@ -268,6 +268,93 @@ if (!$result) {
         </div>
 
     </div>
+
+
+    <!-- User View Modal -->
+    <div class="modal fade" id="userViewModal" tabindex="-1" aria-hidden="true">
+
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">User Profile</h5>
+
+                    <button type="button" class="btn-close" data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body" id="userModalBody">
+
+                    <div class="text-center p-4">
+                        Loading user details...
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+
+        function viewUser(userId) {
+
+            const modalElement = document.getElementById("userViewModal");
+
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+            const modalBody = document.getElementById("userModalBody");
+
+            modalBody.innerHTML = `
+        <div class="text-center p-4">
+            Loading user details...
+        </div>
+    `;
+
+            modal.show();
+
+            fetch("view.php?id=" + encodeURIComponent(userId), {
+                method: "GET",
+                credentials: "same-origin"
+            })
+
+                .then(response => {
+
+                    if (!response.ok) {
+                        throw new Error("Failed to load user.");
+                    }
+
+                    return response.text();
+
+                })
+
+                .then(data => {
+
+                    modalBody.innerHTML = data;
+
+                })
+
+                .catch(error => {
+
+                    modalBody.innerHTML = `
+            <div class="alert alert-danger">
+                Failed to load user details.
+            </div>
+        `;
+
+                });
+
+        }
+
+    </script>
+
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 

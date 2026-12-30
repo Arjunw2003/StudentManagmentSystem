@@ -24,7 +24,7 @@ $sql = "SELECT u.id, u.name, u.email, r.role_name
         FROM users u
         INNER JOIN roles r ON u.role_id = r.id
         WHERE u.id = ?
-        AND r.role_name IN ('Staff')
+        AND r.role_name IN ('Staff','viewer')
         LIMIT 1";
 
 $stmt = mysqli_prepare($conn, $sql);

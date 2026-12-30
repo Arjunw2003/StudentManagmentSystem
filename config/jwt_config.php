@@ -9,6 +9,6 @@ $dotenv->safeLoad();
 define("JWT_SECRET", $_ENV["JWT_SECRET"] ?? "");
 define("JWT_ISSUER", "StudentManagementSystem");
 define("JWT_AUDIENCE", "StudentManagementSystemUsers");
-define("ACCESS_TOKEN_EXPIRY", 360);
+define("ACCESS_TOKEN_EXPIRY", 3600);
 
 ?>
