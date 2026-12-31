@@ -1,3 +1,4 @@
+
 <?php
 
 session_start();
@@ -5,9 +6,9 @@ session_start();
 require_once "../config/database.php";
 require_once "../core/Auth.php";
 
-
-
-// Check Already Logged In User
+// ==========================================
+// CHECK ALREADY LOGGED IN USER
+// ==========================================
 
 $token = Auth::getAccessToken();
 
@@ -86,24 +87,22 @@ if (!empty($token)) {
 
         }
     }
-    // Invalid or revoked token
+
     Auth::clearAccessTokenCookie();
 }
 
-
-
-// New Login Form
+// ==========================================
+// NEW LOGIN FORM
+// ==========================================
 
 $message = $_SESSION["login_error"] ?? "";
 unset($_SESSION["login_error"]);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    // 1. Get Form Data
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    // 2. Validate Input
     if (empty($email) || empty($password)) {
 
         $message = "Email and Password are required.";
@@ -114,7 +113,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     } else {
 
-        // 3. Find User in Database
         $sql = "SELECT
                     u.id,
                     u.name,
@@ -129,8 +127,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $stmt = mysqli_prepare($conn, $sql);
 
-        mysqli_stmt_bind_param($stmt, "s", $email);
+        if (!$stmt) {
+            http_response_code(500);
+            exit("Login query failed.");
+        }
 
+        mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
 
         mysqli_stmt_bind_result(
@@ -143,27 +145,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $roleName
         );
 
-        // 4. Check User Exists
         if (mysqli_stmt_fetch($stmt)) {
 
-            // 5. Verify Password
             if (password_verify($password, $hashedPassword)) {
 
-                // 6. Check Account Status
                 if ($userStatus !== "Active") {
 
                     $message = "Your account is inactive.";
 
-
                 } else {
 
-                    // 7. Generate JWT Access Token
                     $accessToken = Auth::generateAccessToken($userId);
 
-                    // 8. Set HttpOnly Cookie
                     if (Auth::setAccessTokenCookie($accessToken)) {
 
-                        // 9. Redirect According to Role
                         mysqli_stmt_close($stmt);
                         mysqli_close($conn);
 
@@ -208,15 +203,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         }
 
+        mysqli_stmt_close($stmt);
+
         if (!empty($message)) {
 
             $_SESSION["login_error"] = $message;
 
             header("Location: login.php");
             exit;
-        }
 
-        mysqli_stmt_close($stmt);
+        }
     }
 }
 
@@ -236,102 +232,299 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
     <!-- Custom CSS -->
     <link rel="stylesheet" href="../assets/css/style.css">
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e3a8a, #2563eb);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 430px;
+        }
+
+        .login-card {
+            border: none;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #ffffff;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+        }
+
+        .login-header {
+            text-align: center;
+            padding: 35px 25px 20px;
+        }
+
+        .login-logo {
+            width: 75px;
+            height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 18px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: #ffffff;
+            font-size: 35px;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .login-header h3 {
+            font-weight: 700;
+            color: #172554;
+            margin-bottom: 8px;
+        }
+
+        .login-header p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .login-body {
+            padding: 10px 35px 35px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #334155;
+            font-size: 14px;
+        }
+
+        .input-group {
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            overflow: hidden;
+            transition: 0.2s;
+        }
+
+        .input-group:focus-within {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .input-group-text {
+            background: #f8fafc;
+            border: none;
+            color: #64748b;
+            padding-left: 14px;
+        }
+
+        .input-group .form-control {
+            border: none;
+            box-shadow: none;
+            padding: 12px 10px;
+        }
+
+        .input-group .form-control:focus {
+            box-shadow: none;
+        }
+
+        .password-toggle {
+            background: #f8fafc;
+            border: none;
+            color: #64748b;
+            padding: 0 15px;
+        }
+
+        .password-toggle:hover {
+            color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .login-btn {
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            border: none;
+            border-radius: 9px;
+            padding: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            transition: all 0.3s ease;
+        }
+
+        .login-btn:hover {
+            background: linear-gradient(135deg, #1d4ed8, #4338ca);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 18px rgba(37, 99, 235, 0.3);
+        }
+
+        .login-footer {
+            text-align: center;
+            padding: 15px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .login-error {
+            border-radius: 9px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .login-body {
+                padding: 10px 22px 25px;
+            }
+
+            .login-header {
+                padding-top: 28px;
+            }
+        }
+    </style>
+
 </head>
 
 <body>
 
-    <div class="container">
+    <div class="login-wrapper">
 
-        <div class="row justify-content-center align-items-center min-vh-100">
+        <div class="card login-card">
 
-            <div class="col-md-5 col-lg-4">
+            <!-- LOGIN HEADER -->
 
-                <div class="card login-card shadow-lg">
+            <div class="login-header">
 
-                    <div class="card-body p-4">
+                <div class="login-logo">
 
-                        <div class="text-center mb-4">
-                            <h3 class="fw-bold">Student Management </h3>
-                            <p class="text-muted">Login to your account </p>
-                        </div>
+                    <i class="bi bi-mortarboard-fill"></i>
 
-                        <?php if (!empty($message)): ?>
+                </div>
 
-                            <div class="alert alert-danger">
-                                <?php echo htmlspecialchars($message); ?>
-                            </div>
+                <h3>Student Management</h3>
 
-                        <?php endif; ?>
+                <p class="mb-0">
+                    Welcome back! Please login to your account.
+                </p>
 
-                        <!-- Login Form -->
+            </div>
 
-                        <form action="login.php" method="POST">
+            <!-- LOGIN BODY -->
 
-                            <!-- Email -->
+            <div class="login-body">
 
-                            <div class="mb-3">
+                <!-- ERROR MESSAGE -->
 
-                                <label class="form-label">
-                                    Email Address
-                                </label>
+                <?php if (!empty($message)): ?>
 
-                                <input type="email" name="email" class="form-control" placeholder="Enter your email"
-                                    required>
+                    <div class="alert alert-danger login-error">
 
-                            </div>
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
 
-
-                            <!-- Password -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Password
-                                </label>
-
-                                <div class="input-group">
-
-                                    <input type="password" name="password" id="password" class="form-control"
-                                        placeholder="Enter your password" required>
-
-                                    <button type="button" class="btn btn-outline-secondary" id="togglePassword">
-                                        <i class="bi bi-eye" id="eyeIcon"></i>
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-
-                            <!-- Login Button -->
-
-                            <div class="d-grid">
-
-                                <button type="submit" name="login" class="btn btn-primary">
-                                    Login
-                                </button>
-
-                            </div>
-
-                        </form>
+                    <?php echo htmlspecialchars($message); ?>
 
                     </div>
 
-                </div>
+                <?php endif; ?>
+
+                <!-- LOGIN FORM -->
+
+                <form action="login.php" method="POST">
+
+                    <!-- EMAIL -->
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Email Address
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text">
+                                <i class="bi bi-envelope-fill"></i>
+                            </span>
+
+                            <input type="email" name="email" class="form-control" placeholder="Enter your email"
+                                autocomplete="username" required>
+
+                        </div>
+
+                    </div>
+
+                    <!-- PASSWORD -->
+
+                    <div class="mb-4">
+
+                        <label class="form-label">
+                            Password
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text">
+                                <i class="bi bi-lock-fill"></i>
+                            </span>
+
+                            <input type="password" name="password" id="password" class="form-control"
+                                placeholder="Enter your password" autocomplete="current-password" required>
+
+                            <button type="button" class="password-toggle" id="togglePassword"
+                                aria-label="Show password">
+
+                                <i class="bi bi-eye" id="eyeIcon"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- LOGIN BUTTON -->
+
+                    <div class="d-grid">
+
+                        <button type="submit" name="login" class="btn btn-primary login-btn">
+
+                            <i class="bi bi-box-arrow-in-right me-2"></i>
+
+                            Login to Dashboard
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <!-- FOOTER -->
+
+            <div class="login-footer">
+
+                <i class="bi bi-shield-lock-fill me-1"></i>
+
+                Secure Student Management System
 
             </div>
 
         </div>
 
     </div>
-    <script>
 
+    <!-- PASSWORD TOGGLE -->
+
+    <script>
         const passwordInput = document.getElementById("password");
+
         const togglePassword = document.getElementById("togglePassword");
+
         const eyeIcon = document.getElementById("eyeIcon");
 
         togglePassword.addEventListener("click", function () {
@@ -343,6 +536,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 eyeIcon.classList.remove("bi-eye");
                 eyeIcon.classList.add("bi-eye-slash");
 
+                togglePassword.setAttribute("aria-label", "Hide password");
+
             } else {
 
                 passwordInput.type = "password";
@@ -350,11 +545,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 eyeIcon.classList.remove("bi-eye-slash");
                 eyeIcon.classList.add("bi-eye");
 
+                togglePassword.setAttribute("aria-label", "Show password");
+
             }
 
         });
-
     </script>
+
 </body>
 
 </html>

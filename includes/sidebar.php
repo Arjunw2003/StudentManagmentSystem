@@ -101,12 +101,23 @@ if ($user["role_name"] === "Admin") {
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
 
                 <button type="submit" class="nav-link border-0 bg-transparent">
+
                     Logout
+
                 </button>
 
             </form>
 
         </li>
+
+        <script>
+            // Logout Confirmation
+            function confirmLogout() {
+
+                return confirm("Are you sure you want to logout?");
+
+            }
+        </script>
 
         <script src="/InternshipTask/StudentManagementSystem/assets/js/modal.js"></script>
 
