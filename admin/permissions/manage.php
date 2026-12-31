@@ -1,17 +1,22 @@
+
 <?php
 
+// 1. Required Files
 require_once "../../config/database.php";
 require_once "../../functions/auth_functions.php";
 require_once "../../functions/permission_functions.php";
 require_once "../../core/CSRF.php";
 
-// Admin Authentication
+
+// 2. Admin Authentication
 $user = requireRole($conn, ["Admin"]);
 
-// Permission Check
+
+// 3. Permission Check
 requirePermission($conn, $user, "permission.manage");
 
-// Get Selected User ID
+
+// 4. Get Selected User ID
 $selectedUserId = filter_input(INPUT_GET, "user_id", FILTER_VALIDATE_INT);
 
 if (!$selectedUserId || $selectedUserId <= 0) {
@@ -19,13 +24,16 @@ if (!$selectedUserId || $selectedUserId <= 0) {
     exit("Invalid User ID.");
 }
 
-// Fetch Selected User
-$sql = "SELECT u.id, u.name, u.email, r.role_name
-        FROM users u
-        INNER JOIN roles r ON u.role_id = r.id
-        WHERE u.id = ?
-        AND r.role_name IN ('Staff','viewer')
-        LIMIT 1";
+
+// 5. Fetch Selected User
+$sql = "
+    SELECT u.id, u.name, u.email, r.role_name
+    FROM users u
+    INNER JOIN roles r ON u.role_id = r.id
+    WHERE u.id = ?
+    AND r.role_name IN ('Staff', 'Viewer')
+    LIMIT 1
+";
 
 $stmt = mysqli_prepare($conn, $sql);
 
@@ -41,6 +49,7 @@ mysqli_stmt_bind_result(
 );
 
 $userFound = mysqli_stmt_fetch($stmt);
+
 mysqli_stmt_close($stmt);
 
 if (!$userFound) {
@@ -49,7 +58,7 @@ if (!$userFound) {
 }
 
 
-// Handle Permission Actions
+// 6. Handle Permission Actions
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     // Verify CSRF Token
@@ -74,7 +83,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit("Invalid Action.");
     }
 
-    // Verify Permission Exists
+
+    // Check Permission Exists
     $checkSql = "SELECT id FROM permissions WHERE id = ?";
 
     $checkStmt = mysqli_prepare($conn, $checkSql);
@@ -91,14 +101,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit("Permission not found.");
     }
 
+
+    // Allow or Deny Permission
     if ($action === "allow" || $action === "deny") {
 
-        // Insert or Update User Permission
-        $sql = "INSERT INTO user_permissions
-                    (user_id, permission_id, effect)
-                VALUES (?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    effect = VALUES(effect)";
+        $sql = "
+            INSERT INTO user_permissions (user_id, permission_id, effect)
+            VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE effect = VALUES(effect)
+        ";
 
         $stmt = mysqli_prepare($conn, $sql);
 
@@ -112,10 +123,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     } else {
 
-        // Reset User Permission
-        $sql = "DELETE FROM user_permissions
-                WHERE user_id = ?
-                AND permission_id = ?";
+        // Reset Permission
+        $sql = "
+            DELETE FROM user_permissions
+            WHERE user_id = ? AND permission_id = ?
+        ";
 
         $stmt = mysqli_prepare($conn, $sql);
 
@@ -127,35 +139,41 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         );
     }
 
+
+    // Execute Action
     if (!mysqli_stmt_execute($stmt)) {
+
         mysqli_stmt_close($stmt);
+
         http_response_code(500);
         exit("Failed to update permission.");
     }
 
     mysqli_stmt_close($stmt);
 
-    // Redirect after successful action
+
+    // Redirect After Update
     header(
-        "Location: manage.php?user_id=" . $selectedUserId .
-        "&status=success"
+        "Location: manage.php?user_id=" . $selectedUserId . "&status=success"
     );
 
-    exit();
+    exit;
 }
 
 
-// Fetch All Permissions and Overrides
-$sql = "SELECT
-            p.id,
-            p.permission_name,
-            p.description,
-            up.effect
-        FROM permissions p
-        LEFT JOIN user_permissions up
-            ON up.permission_id = p.id
-            AND up.user_id = ?
-        ORDER BY p.id ASC";
+// 7. Fetch All Permissions
+$sql = "
+    SELECT
+        p.id,
+        p.permission_name,
+        p.description,
+        up.effect
+    FROM permissions p
+    LEFT JOIN user_permissions up
+        ON up.permission_id = p.id
+        AND up.user_id = ?
+    ORDER BY p.id ASC
+";
 
 $stmt = mysqli_prepare($conn, $sql);
 
@@ -212,7 +230,7 @@ mysqli_stmt_close($stmt);
 
         <hr>
 
-        <?php if (isset($_GET["status"]) && $_GET["status"] === "success"): ?>
+        <?php if (($_GET["status"] ?? "") === "success"): ?>
 
             <div class="alert alert-success">
                 Permission updated successfully!
@@ -222,6 +240,7 @@ mysqli_stmt_close($stmt);
 
 
         <!-- User Details -->
+
         <div class="card mb-4">
 
             <div class="card-body">
@@ -248,6 +267,8 @@ mysqli_stmt_close($stmt);
         </div>
 
 
+        <!-- Permissions Table -->
+
         <h5>Available Permissions</h5>
 
         <div class="table-responsive">
@@ -268,102 +289,78 @@ mysqli_stmt_close($stmt);
 
                 <tbody>
 
-                    <?php foreach ($permissions as $permission): ?>
+                    <?php if (!empty($permissions)): ?>
+
+                        <?php foreach ($permissions as $permission): ?>
+
+                            <tr>
+
+                                <td>
+                            <?php echo (int) $permission["id"]; ?>
+                                </td>
+
+                                <td>
+                            <?php echo htmlspecialchars($permission["name"]); ?>
+                                </td>
+
+                                <td>
+                            <?php echo htmlspecialchars($permission["description"] ?? ""); ?>
+                                </td>
+
+                                <td>
+
+                            <?php if ($permission["effect"] === "allow"): ?>
+
+                                <span class="badge bg-success">ALLOW</span>
+
+                            <?php elseif ($permission["effect"] === "deny"): ?>
+
+                                <span class="badge bg-danger">DENY</span>
+
+                            <?php else: ?>
+
+                                <span class="badge bg-secondary">ROLE DEFAULT</span>
+
+                            <?php endif; ?>
+
+                                </td>
+
+                                <td>
+
+                            <?php foreach (["allow", "deny", "reset"] as $action): ?>
+
+                                <form method="POST" class="d-inline">
+
+                                    <input type="hidden" name="csrf_token"
+                                        value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
+
+                                    <input type="hidden" name="permission_id"
+                                        value="<?php echo (int) $permission["id"]; ?>">
+
+                                    <button type="submit" name="action" value="<?php echo $action; ?>"
+                                        class="btn btn-<?php echo $action === "allow" ? "success" : ($action === "deny" ? "danger" : "secondary"); ?> btn-sm">
+                                <?php echo ucfirst($action); ?>
+                                    </button>
+
+                                </form>
+
+                            <?php endforeach; ?>
+
+                                </td>
+
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                    <?php else: ?>
 
                         <tr>
-
-                            <td>
-                                <?php echo (int) $permission["id"]; ?>
+                            <td colspan="5" class="text-center">
+                                No permissions found.
                             </td>
-
-                            <td>
-                                <?php echo htmlspecialchars($permission["name"]); ?>
-                            </td>
-
-                            <td>
-                                <?php echo htmlspecialchars(
-                                    $permission["description"] ?? ""
-                                ); ?>
-                            </td>
-
-                            <td>
-
-                                <?php if ($permission["effect"] === "allow"): ?>
-
-                                    <span class="badge bg-success">
-                                        ALLOW
-                                    </span>
-
-                                <?php elseif ($permission["effect"] === "deny"): ?>
-
-                                    <span class="badge bg-danger">
-                                        DENY
-                                    </span>
-
-                                <?php else: ?>
-
-                                    <span class="badge bg-secondary">
-                                        ROLE DEFAULT
-                                    </span>
-
-                                <?php endif; ?>
-
-                            </td>
-
-                            <td>
-
-                                <!-- Allow Button -->
-                                <form method="POST" class="d-inline">
-
-                                    <input type="hidden" name="csrf_token"
-                                        value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
-
-                                    <input type="hidden" name="permission_id"
-                                        value="<?php echo (int) $permission["id"]; ?>">
-
-                                    <button type="submit" name="action" value="allow" class="btn btn-success btn-sm">
-                                        Allow
-                                    </button>
-
-                                </form>
-
-
-                                <!-- Deny Button -->
-                                <form method="POST" class="d-inline">
-
-                                    <input type="hidden" name="csrf_token"
-                                        value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
-
-                                    <input type="hidden" name="permission_id"
-                                        value="<?php echo (int) $permission["id"]; ?>">
-
-                                    <button type="submit" name="action" value="deny" class="btn btn-danger btn-sm">
-                                        Deny
-                                    </button>
-
-                                </form>
-
-
-                                <!-- Reset Button -->
-                                <form method="POST" class="d-inline">
-
-                                    <input type="hidden" name="csrf_token"
-                                        value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
-
-                                    <input type="hidden" name="permission_id"
-                                        value="<?php echo (int) $permission["id"]; ?>">
-
-                                    <button type="submit" name="action" value="reset" class="btn btn-secondary btn-sm">
-                                        Reset
-                                    </button>
-
-                                </form>
-
-                            </td>
-
                         </tr>
 
-                    <?php endforeach; ?>
+                    <?php endif; ?>
 
                 </tbody>
 
@@ -382,5 +379,8 @@ mysqli_stmt_close($stmt);
 </html>
 
 <?php
+
+// 8. Close Database Connection
 mysqli_close($conn);
+
 ?>

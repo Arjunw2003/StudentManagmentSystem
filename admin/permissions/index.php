@@ -1,31 +1,38 @@
+
 <?php
 
+// 1. Required Files
 require_once "../../config/database.php";
 require_once "../../functions/auth_functions.php";
 require_once "../../functions/permission_functions.php";
 
-// Admin Authentication
+
+// 2. Admin Authentication
 $user = requireRole($conn, ["Admin"]);
 
-// Permission Check
+
+// 3. Check Permission
 requirePermission($conn, $user, "permission.manage");
 
-// Fetch Staff and Viewer Users
-$sql = "SELECT
-            u.id,
-            u.name,
-            u.email,
-            r.role_name
-        FROM users u
-        INNER JOIN roles r
-            ON u.role_id = r.id
-        WHERE r.role_name IN ('Staff','viewer')
-        ORDER BY u.id DESC";
+
+// 4. Get Staff and Viewer Users
+$sql = "
+    SELECT
+        u.id,
+        u.name,
+        u.email,
+        r.role_name
+    FROM users u
+    INNER JOIN roles r ON u.role_id = r.id
+    WHERE r.role_name IN ('Staff', 'Viewer')
+    ORDER BY u.id DESC
+";
 
 $result = mysqli_query($conn, $sql);
 
+
+// 5. Check Query
 if (!$result) {
-    http_response_code(500);
     exit("Failed to fetch users.");
 }
 
@@ -37,7 +44,6 @@ if (!$result) {
 <head>
 
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Permission Management</title>
@@ -50,10 +56,8 @@ if (!$result) {
 
 <body>
 
-    <!-- Sidebar -->
     <?php include "../../includes/sidebar.php"; ?>
 
-    <!-- Main Content -->
     <div class="main-content">
 
         <h2>Permission Management</h2>
@@ -95,33 +99,23 @@ if (!$result) {
 
                             <tr>
 
-                                <td>
-                                    <?php echo (int) $row["id"]; ?>
-                                </td>
+                                <td><?php echo (int) $row["id"]; ?></td>
 
-                                <td>
-                                    <?php echo htmlspecialchars($row["name"]); ?>
-                                </td>
+                                <td><?php echo htmlspecialchars($row["name"]); ?></td>
 
-                                <td>
-                                    <?php echo htmlspecialchars($row["email"]); ?>
-                                </td>
+                                <td><?php echo htmlspecialchars($row["email"]); ?></td>
 
                                 <td>
 
-                                    <?php if ($row["role_name"] === "Staff"): ?>
+                            <?php if ($row["role_name"] === "Staff"): ?>
 
-                                        <span class="badge bg-primary">
-                                            Staff
-                                        </span>
+                                <span class="badge bg-primary">Staff</span>
 
-                                    <?php else: ?>
+                            <?php else: ?>
 
-                                        <span class="badge bg-info text-dark">
-                                            Viewer
-                                        </span>
+                                <span class="badge bg-info text-dark">Viewer</span>
 
-                                    <?php endif; ?>
+                            <?php endif; ?>
 
                                 </td>
 
@@ -140,11 +134,9 @@ if (!$result) {
                     <?php else: ?>
 
                         <tr>
-
                             <td colspan="5" class="text-center">
                                 No Staff or Viewer users found.
                             </td>
-
                         </tr>
 
                     <?php endif; ?>
@@ -162,6 +154,9 @@ if (!$result) {
 </html>
 
 <?php
+
+// 6. Close Resources
 mysqli_free_result($result);
 mysqli_close($conn);
+
 ?>

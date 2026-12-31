@@ -1,4 +1,3 @@
-
 <?php
 
 require_once "../../config/database.php";
@@ -12,13 +11,14 @@ $baseUrl = "/InternshipTask/StudentManagementSystem";
 // Check Create or Edit Mode
 $studentId = $_GET["id"] ?? "";
 $isEdit = ($studentId !== "");
+$isModal = (($_GET["modal"] ?? "") === "1");
 
 if ($isEdit && !validatePositiveInteger($studentId)) {
     http_response_code(400);
     exit("Invalid Student ID.");
 }
 
-$studentId = $isEdit ? (int)$studentId : 0;
+$studentId = $isEdit ? (int) $studentId : 0;
 
 // Authentication
 $user = requireRole($conn, ["Admin", "Staff"]);
@@ -44,6 +44,7 @@ $errors = [];
 
 // Fetch Existing Student
 $oldPhoto = "";
+$oldStatus = "";
 
 if ($isEdit) {
 
@@ -69,11 +70,12 @@ if ($isEdit) {
     $lastName = $student["last_name"];
     $email = $student["email"];
     $phone = $student["phone"] ?? "";
-    $courseId = (string)$student["course_id"];
+    $courseId = (string) $student["course_id"];
     $gender = $student["gender"] ?? "";
     $dob = $student["dob"] ?? "";
     $address = $student["address"] ?? "";
     $status = $student["status"];
+    $oldStatus = $student["status"];
     $oldPhoto = $student["photo"] ?? "";
 }
 
@@ -149,7 +151,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "SELECT id FROM courses WHERE id = ? AND status = 'Active'"
         );
 
-        $courseIdValue = (int)$courseId;
+        $courseIdValue = (int) $courseId;
 
         mysqli_stmt_bind_param($stmt, "i", $courseIdValue);
         mysqli_stmt_execute($stmt);
@@ -167,6 +169,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (validateEmail($email)) {
 
         if ($isEdit) {
+
             $stmt = mysqli_prepare(
                 $conn,
                 "SELECT id FROM students WHERE email = ? AND id != ?"
@@ -175,6 +178,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             mysqli_stmt_bind_param($stmt, "si", $email, $studentId);
 
         } else {
+
             $stmt = mysqli_prepare(
                 $conn,
                 "SELECT id FROM students WHERE email = ?"
@@ -203,9 +207,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     ) {
 
         if ($_FILES["photo"]["error"] !== UPLOAD_ERR_OK) {
+
             $errors[] = "Photo upload failed.";
 
         } elseif ($_FILES["photo"]["size"] > 2 * 1024 * 1024) {
+
             $errors[] = "Photo size must not exceed 2 MB.";
 
         } else {
@@ -248,10 +254,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             $photoPath = $uploadDirectory . $photoName;
 
-            if (move_uploaded_file(
-                $_FILES["photo"]["tmp_name"],
-                $photoPath
-            )) {
+            if (
+                move_uploaded_file(
+                    $_FILES["photo"]["tmp_name"],
+                    $photoPath
+                )
+            ) {
                 $newPhotoUploaded = true;
             } else {
                 $errors[] = "Unable to save uploaded photo.";
@@ -260,7 +268,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if (empty($errors)) {
 
-            $courseIdValue = (int)$courseId;
+            $courseIdValue = (int) $courseId;
             $phoneValue = ($phone === "") ? null : $phone;
             $genderValue = ($gender === "") ? null : $gender;
             $dobValue = ($dob === "") ? null : $dob;
@@ -306,7 +314,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             } else {
 
-                $createdBy = (int)$user["id"];
+                $createdBy = (int) $user["id"];
 
                 $stmt = mysqli_prepare(
                     $conn,
@@ -345,6 +353,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $newPhotoUploaded &&
                     !empty($oldPhoto)
                 ) {
+
                     $oldPhotoPath = $uploadDirectory . basename($oldPhoto);
 
                     if (is_file($oldPhotoPath)) {
@@ -355,16 +364,48 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 mysqli_close($conn);
 
                 if ($isEdit) {
-                    header(
-                        "Location: " . $baseUrl .
-                        "/admin/students/index.php?updated=1"
-                    );
+
+                    if ($oldStatus !== $status) {
+
+                        $messageType = ($status === "Inactive")
+                            ? "inactive"
+                            : "active";
+
+                        $messageText = ($status === "Inactive")
+                            ? "Student status changed to Inactive successfully."
+                            : "Student status changed to Active successfully.";
+
+                    } else {
+
+                        $messageType = "updated";
+                        $messageText = "Student updated successfully.";
+                    }
+
                 } else {
-                    header(
-                        "Location: " . $baseUrl .
-                        "/admin/students/index.php?created=1"
-                    );
+
+                    $messageType = "created";
+                    $messageText = "Student created successfully.";
                 }
+
+                if ($isModal) {
+
+                    echo '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>';
+
+                    echo '<script>window.parent.postMessage(' . json_encode([
+                        "type" => "student-saved",
+                        "messageType" => $messageType,
+                        "message" => $messageText
+                    ]) . ', window.location.origin);</script>';
+
+                    echo '</body></html>';
+
+                    exit();
+                }
+
+                header(
+                    "Location: " . $baseUrl .
+                        "/admin/students/index.php?" . $messageType . "=1"
+                );
 
                 exit();
 
@@ -372,6 +413,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 // Remove New Photo If Database Operation Fails
                 if ($newPhotoUploaded) {
+
                     $newPhotoPath = $uploadDirectory . $photoName;
 
                     if (is_file($newPhotoPath)) {
@@ -406,6 +448,7 @@ if (!$courseResult) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 
     <meta charset="UTF-8">
@@ -413,224 +456,311 @@ if (!$courseResult) {
 
     <title><?php echo $isEdit ? "Edit Student" : "Create Student"; ?></title>
 
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <link
-        rel="stylesheet"
-        href="<?php echo $baseUrl; ?>/assets/css/style.css"
-    >
+    <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
+
+    <?php if ($isModal): ?>
+        <style>
+            body.student-modal-page {
+                background: #fff;
+                padding: 12px;
+            }
+
+            body.student-modal-page .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+
+            body.student-modal-page .container {
+                max-width: 100% !important;
+            }
+        </style>
+    <?php endif; ?>
 
 </head>
 
-<body>
+<body class="<?php echo $isModal ? 'student-modal-page' : ''; ?>">
 
-<?php include "../../includes/sidebar.php"; ?>
+    <?php if (!$isModal): ?>
+        <?php include "../../includes/sidebar.php"; ?>
+    <?php endif; ?>
 
-<div class="main-content">
-<div class="container">
+    <div class="main-content">
 
-    <h2 class="mb-4">
-        <?php echo $isEdit ? "Edit Student" : "Register New Student"; ?>
-    </h2>
+        <div class="container">
 
-    <?php if (!empty($errors)): ?>
-        <div class="alert alert-danger">
-            <strong>Please correct the following errors:</strong>
-            <ul class="mb-0 mt-2">
+            <h2 class="mb-4">
+                <?php echo $isEdit ? "Edit Student" : "Register New Student"; ?>
+            </h2>
+
+            <?php if (!empty($errors)): ?>
+
+                <div class="alert alert-danger">
+
+                    <strong>Please correct the following errors:</strong>
+
+                    <ul class="mb-0 mt-2">
+
                 <?php foreach ($errors as $error): ?>
                     <li><?php echo htmlspecialchars($error); ?></li>
                 <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
 
-    <div class="card shadow-sm">
-    <div class="card-body">
+                    </ul>
 
-        <form
-            method="POST"
-            enctype="multipart/form-data"
-            novalidate
-            class="validation-form"
-        >
-
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="<?php echo htmlspecialchars(generateCSRFToken()); ?>"
-            >
-
-            <div class="mb-3">
-                <label class="form-label">First Name</label>
-                <input
-                    type="text"
-                    name="first_name"
-                    class="form-control"
-                    value="<?php echo htmlspecialchars($firstName); ?>"
-                    maxlength="100"
-                    required
-                >
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Last Name</label>
-                <input
-                    type="text"
-                    name="last_name"
-                    class="form-control"
-                    value="<?php echo htmlspecialchars($lastName); ?>"
-                    maxlength="100"
-                    required
-                >
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Email Address</label>
-                <input
-                    type="email"
-                    name="email"
-                    class="form-control"
-                    value="<?php echo htmlspecialchars($email); ?>"
-                    maxlength="150"
-                    required
-                >
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Phone Number</label>
-                <input
-                    type="text"
-                    name="phone"
-                    class="form-control"
-                    value="<?php echo htmlspecialchars($phone); ?>"
-                    maxlength="20"
-                    placeholder="Enter 10-digit phone number"
-                >
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Select Course</label>
-
-                <select name="course_id" class="form-select" required>
-                    <option value="">Select Course</option>
-
-                    <?php while ($course = mysqli_fetch_assoc($courseResult)): ?>
-                        <option
-                            value="<?php echo (int)$course["id"]; ?>"
-                            <?php echo ($courseId === (string)$course["id"]) ? "selected" : ""; ?>
-                        >
-                            <?php echo htmlspecialchars($course["course_name"]); ?>
-                        </option>
-                    <?php endwhile; ?>
-
-                </select>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Gender</label>
-
-                <select name="gender" class="form-select">
-                    <option value="">Select Gender</option>
-
-                    <option value="Male" <?php echo ($gender === "Male") ? "selected" : ""; ?>>Male</option>
-                    <option value="Female" <?php echo ($gender === "Female") ? "selected" : ""; ?>>Female</option>
-                    <option value="Other" <?php echo ($gender === "Other") ? "selected" : ""; ?>>Other</option>
-                </select>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Date of Birth</label>
-
-                <input
-                    type="date"
-                    name="dob"
-                    class="form-control"
-                    value="<?php echo htmlspecialchars($dob); ?>"
-                    max="<?php echo date('Y-m-d'); ?>"
-                >
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Address</label>
-
-                <textarea
-                    name="address"
-                    class="form-control"
-                    rows="3"
-                ><?php echo htmlspecialchars($address); ?></textarea>
-            </div>
-
-            <?php if ($isEdit && !empty($oldPhoto)): ?>
-                <div class="mb-3">
-                    <label class="form-label">Current Student Photo</label>
-                    <br>
-
-                    <img
-                        src="<?php echo $baseUrl; ?>/uploads/student_photos/<?php echo rawurlencode(basename($oldPhoto)); ?>"
-                        alt="Student Photo"
-                        width="120"
-                        class="rounded border"
-                    >
                 </div>
+
             <?php endif; ?>
 
-            <div class="mb-3">
-                <label class="form-label">
-                    <?php echo $isEdit ? "Upload New Photo (Optional)" : "Student Photo"; ?>
-                </label>
+            <div class="card shadow-sm">
 
-                <input
-                    type="file"
-                    name="photo"
-                    class="form-control"
-                    accept=".jpg,.jpeg,.png,.webp"
-                >
+                <div class="card-body">
 
-                <small class="text-muted">
-                    Allowed: JPG, PNG, WEBP. Maximum size: 2 MB.
-                    <?php if ($isEdit): ?>
-                        Leave empty to keep the current photo.
-                    <?php endif; ?>
-                </small>
+                    <form action="<?php echo $isModal
+                        ? ('create.php?modal=1' . ($isEdit ? '&id=' . $studentId : ''))
+                        : ('create.php' . ($isEdit ? '?id=' . $studentId : '')); ?>" method="POST"
+                        enctype="multipart/form-data" novalidate class="validation-form">
+
+                        <input type="hidden" name="csrf_token"
+                            value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
+
+                        <!-- First Name -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                First Name <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text" name="first_name" class="form-control"
+                                value="<?php echo htmlspecialchars($firstName); ?>" maxlength="100" required>
+
+                        </div>
+
+                        <!-- Last Name -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Last Name <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text" name="last_name" class="form-control"
+                                value="<?php echo htmlspecialchars($lastName); ?>" maxlength="100" required>
+
+                        </div>
+
+                        <!-- Email -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Email Address <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="email" name="email" class="form-control"
+                                value="<?php echo htmlspecialchars($email); ?>" maxlength="150" required>
+
+                        </div>
+
+                        <!-- Phone -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Phone Number
+                            </label>
+
+                            <input type="text" name="phone" class="form-control"
+                                value="<?php echo htmlspecialchars($phone); ?>" maxlength="20"
+                                placeholder="Enter 10-digit phone number">
+
+                        </div>
+
+                        <!-- Course -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Select Course <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="course_id" class="form-select" required>
+
+                                <option value="">Select Course</option>
+
+                                <?php while ($course = mysqli_fetch_assoc($courseResult)): ?>
+
+                                    <option value="<?php echo (int) $course["id"]; ?>"
+                                    <?php echo ($courseId === (string) $course["id"]) ? "selected" : ""; ?>
+                                        >
+                                    <?php echo htmlspecialchars($course["course_name"]); ?>
+                                    </option>
+
+                                <?php endwhile; ?>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Gender -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Gender
+                            </label>
+
+                            <select name="gender" class="form-select">
+
+                                <option value="">Select Gender</option>
+
+                                <option value="Male" <?php echo ($gender === "Male") ? "selected" : ""; ?>
+                                >
+                                    Male
+                                </option>
+
+                                <option value="Female" <?php echo ($gender === "Female") ? "selected" : ""; ?>
+                                >
+                                    Female
+                                </option>
+
+                                <option value="Other" <?php echo ($gender === "Other") ? "selected" : ""; ?>
+                                >
+                                    Other
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- DOB -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Date of Birth
+                            </label>
+
+                            <input type="date" name="dob" class="form-control"
+                                value="<?php echo htmlspecialchars($dob); ?>" max="<?php echo date('Y-m-d'); ?>">
+
+                        </div>
+
+                        <!-- Address -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Address
+                            </label>
+
+                            <textarea name="address" class="form-control"
+                                rows="3"><?php echo htmlspecialchars($address); ?></textarea>
+
+                        </div>
+
+                        <!-- Current Photo -->
+                        <?php if ($isEdit && !empty($oldPhoto)): ?>
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    Current Student Photo
+                                </label>
+
+                                <br>
+
+                                <img
+                                    src="<?php echo $baseUrl; ?>/uploads/student_photos/<?php echo rawurlencode(basename($oldPhoto)); ?>"
+                                    alt="Student Photo" width="120" class="rounded border">
+
+                            </div>
+
+                        <?php endif; ?>
+
+                        <!-- Photo Upload -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                <?php echo $isEdit
+                                    ? "Upload New Photo (Optional)"
+                                    : "Student Photo (Optional)"; ?>
+                            </label>
+
+                            <input type="file" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+
+                            <small class="text-muted">
+
+                                Allowed: JPG, PNG, WEBP.
+                                Maximum size: 2 MB.
+
+                                <?php if ($isEdit): ?>
+                                    Leave empty to keep the current photo.
+                                <?php endif; ?>
+
+                            </small>
+
+                        </div>
+
+                        <!-- Status -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Status <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="status" class="form-select" required>
+
+                                <option value="Active" <?php echo ($status === "Active") ? "selected" : ""; ?>
+                                >
+                                    Active
+                                </option>
+
+                                <option value="Inactive" <?php echo ($status === "Inactive") ? "selected" : ""; ?>
+                                >
+                                    Inactive
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary">
+
+                            <?php echo $isEdit
+                                ? "Update Student"
+                                : "Register Student"; ?>
+
+                        </button>
+
+                        <!-- Cancel Button -->
+                        <?php if ($isModal): ?>
+
+                            <button type="button" class="btn btn-secondary"
+                                onclick="window.parent.closeStudentFormModal();">
+                                Cancel
+                            </button>
+
+                        <?php else: ?>
+
+                            <a href="<?php echo $baseUrl; ?>/admin/students/index.php" class="btn btn-secondary">
+                                Cancel
+                            </a>
+
+                        <?php endif; ?>
+
+                    </form>
+
+                </div>
+
             </div>
 
-            <div class="mb-3">
-                <label class="form-label">Status</label>
-
-                <select name="status" class="form-select">
-                    <option value="Active" <?php echo ($status === "Active") ? "selected" : ""; ?>>Active</option>
-                    <option value="Inactive" <?php echo ($status === "Inactive") ? "selected" : ""; ?>>Inactive</option>
-                </select>
-            </div>
-
-            <button type="submit" class="btn btn-primary">
-                <?php echo $isEdit ? "Update Student" : "Register Student"; ?>
-            </button>
-
-            <a
-                href="<?php echo $baseUrl; ?>/admin/students/index.php"
-                class="btn btn-secondary"
-            >
-                Cancel
-            </a>
-
-        </form>
+        </div>
 
     </div>
-    </div>
 
-</div>
-</div>
-
-<script src="<?php echo $baseUrl; ?>/assets/js/validation.js"></script>
+    <script src="<?php echo $baseUrl; ?>/assets/js/validation.js"></script>
 
 </body>
 </html>
 
 <?php
+
 mysqli_free_result($courseResult);
 mysqli_close($conn);
+
 ?>
