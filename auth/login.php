@@ -239,6 +239,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <!-- Custom CSS -->
     <link rel="stylesheet" href="../assets/css/style.css">
 
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 
 <body>
@@ -292,8 +293,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                     Password
                                 </label>
 
-                                <input type="password" name="password" class="form-control"
-                                    placeholder="Enter your password" required>
+                                <div class="input-group">
+
+                                    <input type="password" name="password" id="password" class="form-control"
+                                        placeholder="Enter your password" required>
+
+                                    <button type="button" class="btn btn-outline-secondary" id="togglePassword">
+                                        <i class="bi bi-eye" id="eyeIcon"></i>
+                                    </button>
+
+                                </div>
 
                             </div>
 
@@ -319,7 +328,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </div>
 
     </div>
+    <script>
 
+        const passwordInput = document.getElementById("password");
+        const togglePassword = document.getElementById("togglePassword");
+        const eyeIcon = document.getElementById("eyeIcon");
+
+        togglePassword.addEventListener("click", function () {
+
+            if (passwordInput.type === "password") {
+
+                passwordInput.type = "text";
+
+                eyeIcon.classList.remove("bi-eye");
+                eyeIcon.classList.add("bi-eye-slash");
+
+            } else {
+
+                passwordInput.type = "password";
+
+                eyeIcon.classList.remove("bi-eye-slash");
+                eyeIcon.classList.add("bi-eye");
+
+            }
+
+        });
+
+    </script>
 </body>
 
 </html>

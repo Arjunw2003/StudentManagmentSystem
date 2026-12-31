@@ -2,16 +2,22 @@
 <?php
 
 // 1. Required Files
-require_once "../../config/database.php";
-require_once "../../functions/auth_functions.php";
-require_once "../../functions/permission_functions.php";
-require_once "../../functions/validation.php";
-require_once "../../core/CSRF.php";
+require_once __DIR__ . "/../../config/database.php";
+require_once __DIR__ . "/../../functions/auth_functions.php";
+require_once __DIR__ . "/../../functions/permission_functions.php";
+require_once __DIR__ . "/../../functions/validation.php";
+require_once __DIR__ . "/../../core/CSRF.php";
 
 // 2. Admin Authentication
 $user = requireRole($conn, ["Admin"]);
 
-// 3. Detect Create / Edit Mode
+// 3. Project Base URL
+$baseUrl = "/InternshipTask/StudentManagementSystem";
+
+// 4. Modal Mode
+$isModal = (($_GET["modal"] ?? "") === "1");
+
+// 5. Detect Create / Edit Mode
 $isEdit = isset($_GET["id"]);
 
 $userId = 0;
@@ -28,20 +34,16 @@ if ($isEdit) {
         exit("Invalid User ID.");
     }
 
-    // Edit Permission
     requirePermission($conn, $user, "user.update");
 
 } else {
 
-    // Create Permission
     requirePermission($conn, $user, "user.create");
 
 }
 
-// 4. Project Base URL
-$baseUrl = "/InternshipTask/StudentManagementSystem";
 
-// 5. Form Variables
+// 6. Form Variables
 $name = "";
 $email = "";
 $password = "";
@@ -49,10 +51,10 @@ $roleId = "";
 $status = "Active";
 
 $errors = [];
-
 $userData = null;
 
-// 6. Fetch Existing User
+
+// 7. Fetch Existing User
 if ($isEdit) {
 
     $stmt = mysqli_prepare(
@@ -72,23 +74,26 @@ if ($isEdit) {
     if (mysqli_num_rows($result) === 0) {
 
         http_response_code(404);
+
         exit("User Not Found or Admin User Cannot Be Edited.");
 
     }
 
     $userData = mysqli_fetch_assoc($result);
 
+    mysqli_free_result($result);
+
     mysqli_stmt_close($stmt);
 
-    // Fill Existing Data
     $name = $userData["name"];
     $email = $userData["email"];
-    $roleId = (string)$userData["role_id"];
+    $roleId = (string) $userData["role_id"];
     $status = $userData["status"];
 
 }
 
-// 7. Fetch Roles (Admin Excluded)
+
+// 8. Fetch Roles
 $roleQuery = "
     SELECT id, role_name
     FROM roles
@@ -102,25 +107,29 @@ if (!$roleResult) {
     die("Failed to fetch roles.");
 }
 
-// 8. Handle Form Submission
+
+// 9. Handle Form Submission
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    // 9. CSRF Verification
+    // CSRF Verification
     if (!verifyCSRFToken($_POST["csrf_token"] ?? "")) {
 
         http_response_code(403);
+
         exit("Invalid CSRF Token.");
 
     }
 
-    // 10. Get Form Data
+
+    // Get Form Data
     $name = trim($_POST["name"] ?? "");
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
     $roleId = trim($_POST["role_id"] ?? "");
     $status = trim($_POST["status"] ?? "");
 
-    // 11. Validate Name
+
+    // Validate Name
     if (!validateRequired($name)) {
 
         $errors[] = "Name is required.";
@@ -131,7 +140,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     }
 
-    // 12. Validate Email
+
+    // Validate Email
     if (!validateRequired($email)) {
 
         $errors[] = "Email is required.";
@@ -142,7 +152,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     }
 
-    // 13. Validate Password
+
+    // Validate Password
     if (!$isEdit && !validateRequired($password)) {
 
         $errors[] = "Password is required.";
@@ -156,24 +167,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     }
 
-    // 14. Validate Role
+
+    // Validate Role
     if (!validatePositiveInteger($roleId)) {
 
         $errors[] = "Please select a valid role.";
 
     }
 
-    // 15. Validate Status
+
+    // Validate Status
     if (!validateStatus($status)) {
 
         $errors[] = "Please select a valid user status.";
 
     }
 
-    // 16. Check Selected Role
+
+    // Check Selected Role
     if (validatePositiveInteger($roleId)) {
 
-        $roleIdValue = (int)$roleId;
+        $roleIdValue = (int) $roleId;
 
         $roleCheckStmt = mysqli_prepare(
             $conn,
@@ -197,11 +211,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         }
 
+        mysqli_free_result($roleCheckResult);
+
         mysqli_stmt_close($roleCheckStmt);
 
     }
 
-    // 17. Check Duplicate Email
+
+    // Check Duplicate Email
     if (validateEmail($email)) {
 
         if ($isEdit) {
@@ -244,22 +261,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         }
 
+        mysqli_free_result($emailResult);
+
         mysqli_stmt_close($emailCheckStmt);
 
     }
 
-    // 18. Insert / Update User
+
+    // 10. Insert / Update User
     if (empty($errors)) {
 
-        $roleIdValue = (int)$roleId;
+        $roleIdValue = (int) $roleId;
 
         if ($isEdit) {
 
-            // Edit Mode
+            // Check Changed Fields
+            $statusChanged = ($userData["status"] !== $status);
 
+            $otherDetailsChanged =
+                ($userData["name"] !== $name) ||
+                ($userData["email"] !== $email) ||
+                ((string) $userData["role_id"] !== (string) $roleIdValue) ||
+                ($password !== "");
+
+
+            // Update With New Password
             if ($password !== "") {
 
-                // Update With New Password
                 $hashedPassword = password_hash(
                     $password,
                     PASSWORD_DEFAULT
@@ -312,16 +340,56 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             }
 
+
             if (mysqli_stmt_execute($stmt)) {
 
                 mysqli_stmt_close($stmt);
 
                 mysqli_free_result($roleResult);
+
                 mysqli_close($conn);
 
+
+                // Determine Success Message
+                $messageType = "updated";
+
+                if ($statusChanged && !$otherDetailsChanged) {
+
+                    $messageType = ($status === "Active")
+                        ? "active"
+                        : "inactive";
+
+                }
+
+
+                // Modal Response
+                if ($isModal) {
+
+                    echo '<!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                    </head>
+                    <body>';
+
+                    echo '<script>
+                        window.parent.postMessage(' . json_encode([
+                            "type" => "user-saved",
+                            "messageType" => $messageType
+                        ]) . ', window.location.origin);
+                    </script>';
+
+                    echo '</body></html>';
+
+                    exit();
+
+                }
+
+
+                // Normal Page Redirect
                 header(
                     "Location: " . $baseUrl .
-                    "/admin/users/index.php?updated=1"
+                    "/admin/users/index.php?" . $messageType . "=1"
                 );
 
                 exit();
@@ -330,12 +398,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 $errors[] = "Failed to update user.";
 
+                mysqli_stmt_close($stmt);
+
             }
 
         } else {
 
             // Create Mode
-
             $hashedPassword = password_hash(
                 $password,
                 PASSWORD_DEFAULT
@@ -358,13 +427,41 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $status
             );
 
+
             if (mysqli_stmt_execute($stmt)) {
 
                 mysqli_stmt_close($stmt);
 
                 mysqli_free_result($roleResult);
+
                 mysqli_close($conn);
 
+
+                // Modal Response
+                if ($isModal) {
+
+                    echo '<!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                    </head>
+                    <body>';
+
+                    echo '<script>
+                        window.parent.postMessage({
+                            type: "user-saved",
+                            messageType: "created"
+                        }, window.location.origin);
+                    </script>';
+
+                    echo '</body></html>';
+
+                    exit();
+
+                }
+
+
+                // Normal Page Redirect
                 header(
                     "Location: " . $baseUrl .
                     "/admin/users/index.php?created=1"
@@ -376,17 +473,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 $errors[] = "Failed to create user.";
 
+                mysqli_stmt_close($stmt);
+
             }
 
         }
-
-        mysqli_stmt_close($stmt);
 
     }
 
 }
 
 ?>
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -401,211 +499,247 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <?php echo $isEdit ? "Edit User" : "Create User"; ?>
     </title>
 
-    <!-- Bootstrap CSS -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <!-- Project CSS -->
-    <link
-        rel="stylesheet"
-        href="<?php echo $baseUrl; ?>/assets/css/style.css"
-    >
+    <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
 
 </head>
 
-<body>
 
-<?php include "../../includes/sidebar.php"; ?>
+<body class="<?php echo $isModal ? 'user-modal-page' : ''; ?>">
 
-<div class="main-content">
+    <?php if (!$isModal): ?>
 
-    <div class="container">
+        <?php include __DIR__ . "/../../includes/sidebar.php"; ?>
 
-        <!-- Page Heading -->
-        <h2 class="mb-4">
+    <?php endif; ?>
 
-            <?php echo $isEdit ? "Edit User" : "Create New User"; ?>
 
-        </h2>
+    <div class="<?php echo $isModal ? 'container-fluid p-3' : 'main-content'; ?>">
 
-        <!-- Validation Errors -->
-        <?php if (!empty($errors)): ?>
+        <div class="container">
 
-            <div class="alert alert-danger">
+            <!-- PAGE HEADING -->
 
-                <strong>Please correct the following errors:</strong>
+            <h2 class="mb-4">
 
-                <ul class="mb-0 mt-2">
+                <?php echo $isEdit ? "Edit User" : "Create New User"; ?>
 
-                    <?php foreach ($errors as $error): ?>
+            </h2>
 
-                        <li>
-                            <?php echo htmlspecialchars($error); ?>
-                        </li>
 
-                    <?php endforeach; ?>
+            <!-- VALIDATION ERRORS -->
 
-                </ul>
+            <?php if (!empty($errors)): ?>
 
-            </div>
+                <div class="alert alert-danger">
 
-        <?php endif; ?>
+                    <strong>Please correct the following errors:</strong>
 
-        <!-- User Form -->
-        <div class="card shadow-sm">
+                    <ul class="mb-0 mt-2">
 
-            <div class="card-body">
+                        <?php foreach ($errors as $error): ?>
 
-                <form method="POST" novalidate class="validation-form">
+                            <li>
+                                <?php echo htmlspecialchars($error); ?>
+                            </li>
 
-                    <!-- CSRF Token -->
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="<?php echo htmlspecialchars(generateCSRFToken()); ?>"
-                    >
+                        <?php endforeach; ?>
 
-                    <!-- Full Name -->
-                    <div class="mb-3">
+                    </ul>
 
-                        <label class="form-label">Full Name</label>
+                </div>
 
-                        <input
-                            type="text"
-                            name="name"
-                            class="form-control"
-                            value="<?php echo htmlspecialchars($name); ?>"
-                            maxlength="100"
-                        >
+            <?php endif; ?>
 
-                    </div>
 
-                    <!-- Email -->
-                    <div class="mb-3">
+            <!-- USER FORM -->
 
-                        <label class="form-label">Email Address</label>
+            <div class="card shadow-sm">
 
-                        <input
-                            type="email"
-                            name="email"
-                            class="form-control"
-                            value="<?php echo htmlspecialchars($email); ?>"
-                            maxlength="150"
-                        >
+                <div class="card-body">
 
-                    </div>
+                    <form method="POST"
+                          action="<?php echo $baseUrl; ?>/admin/users/create.php<?php echo $isModal ? '?modal=1' : ''; ?><?php echo $isEdit ? ($isModal ? '&' : '?') . 'id=' . (int) $userId : ''; ?>"
+                          novalidate
+                          class="validation-form">
 
-                    <!-- Password -->
-                    <div class="mb-3">
 
-                        <label class="form-label">
+                        <!-- CSRF TOKEN -->
 
-                            <?php echo $isEdit ? "New Password (Optional)" : "Password"; ?>
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
 
-                        </label>
 
-                        <input
-                            type="password"
-                            name="password"
-                            class="form-control"
-                            minlength="8"
-                            <?php echo !$isEdit ? "required" : ""; ?>
-                        >
+                        <!-- FULL NAME -->
 
-                        <small class="text-muted">
+                        <div class="mb-3">
 
-                            <?php if ($isEdit): ?>
+                            <label class="form-label">
+                                Full Name <span class="text-danger">*</span>
+                            </label>
 
-                                Leave blank to keep the current password.
+                            <input type="text"
+                                   name="name"
+                                   class="form-control"
+                                   value="<?php echo htmlspecialchars($name); ?>"
+                                   maxlength="100"
+                                   required>
 
-                            <?php else: ?>
+                        </div>
 
-                                Password must contain at least 8 characters.
 
-                            <?php endif; ?>
+                        <!-- EMAIL -->
 
-                        </small>
+                        <div class="mb-3">
 
-                    </div>
+                            <label class="form-label">
+                                Email Address <span class="text-danger">*</span>
+                            </label>
 
-                    <!-- Role -->
-                    <div class="mb-3">
+                            <input type="email"
+                                   name="email"
+                                   class="form-control"
+                                   value="<?php echo htmlspecialchars($email); ?>"
+                                   maxlength="150"
+                                   required>
 
-                        <label class="form-label">Select Role</label>
+                        </div>
 
-                        <select
-                            name="role_id"
-                            class="form-select"
-                        >
 
-                            <option value="">Select Role</option>
+                        <!-- PASSWORD -->
 
-                            <?php while ($role = mysqli_fetch_assoc($roleResult)): ?>
+                        <div class="mb-3">
 
-                                <option
-                                    value="<?php echo (int)$role["id"]; ?>"
-                                    <?php echo ($roleId === (string)$role["id"]) ? "selected" : ""; ?>
-                                >
+                            <label class="form-label">
 
-                                    <?php echo htmlspecialchars($role["role_name"]); ?>
+                                <?php if ($isEdit): ?>
 
+                                    New Password (Optional)
+
+                                <?php else: ?>
+
+                                    Password <span class="text-danger">*</span>
+
+                                <?php endif; ?>
+
+                            </label>
+
+                            <input type="password"
+                                   name="password"
+                                   class="form-control"
+                                   minlength="8"
+                                   <?php echo !$isEdit ? "required" : ""; ?>>
+
+                            <small class="text-muted">
+
+                                <?php if ($isEdit): ?>
+
+                                    Leave blank to keep the current password.
+
+                                <?php else: ?>
+
+                                    Password must contain at least 8 characters.
+
+                                <?php endif; ?>
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- ROLE -->
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Select Role <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="role_id"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">Select Role</option>
+
+                                <?php while ($role = mysqli_fetch_assoc($roleResult)): ?>
+
+                                    <option value="<?php echo (int) $role["id"]; ?>"
+                                        <?php echo ($roleId === (string) $role["id"]) ? "selected" : ""; ?>>
+
+                                        <?php echo htmlspecialchars($role["role_name"]); ?>
+
+                                    </option>
+
+                                <?php endwhile; ?>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- STATUS -->
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Status <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="status"
+                                    class="form-select"
+                                    required>
+
+                                <option value="Active"
+                                    <?php echo ($status === "Active") ? "selected" : ""; ?>>
+                                    Active
                                 </option>
 
-                            <?php endwhile; ?>
+                                <option value="Inactive"
+                                    <?php echo ($status === "Inactive") ? "selected" : ""; ?>>
+                                    Inactive
+                                </option>
 
-                        </select>
+                            </select>
 
-                    </div>
+                        </div>
 
-                    <!-- Status -->
-                    <div class="mb-3">
 
-                        <label class="form-label">Status</label>
+                        <!-- BUTTONS -->
 
-                        <select
-                            name="status"
-                            class="form-select"
-                        >
+                        <button type="submit" class="btn btn-primary">
 
-                            <option
-                                value="Active"
-                                <?php echo ($status === "Active") ? "selected" : ""; ?>
-                            >
-                                Active
-                            </option>
+                            <?php echo $isEdit ? "Update User" : "Create User"; ?>
 
-                            <option
-                                value="Inactive"
-                                <?php echo ($status === "Inactive") ? "selected" : ""; ?>
-                            >
-                                Inactive
-                            </option>
+                        </button>
 
-                        </select>
 
-                    </div>
+                        <?php if ($isModal): ?>
 
-                    <!-- Submit Button -->
-                    <button
-                        type="submit"
-                        class="btn btn-primary"
-                    >
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    onclick="window.parent.closeStudentFormModal()">
 
-                        <?php echo $isEdit ? "Update User" : "Create User"; ?>
+                                Cancel
 
-                    </button>
+                            </button>
 
-                    <!-- Cancel Button -->
-                    <a
-                        href="<?php echo $baseUrl; ?>/admin/users/index.php"
-                        class="btn btn-secondary"
-                    >
-                        Cancel
-                    </a>
+                        <?php else: ?>
 
-                </form>
+                            <a href="<?php echo $baseUrl; ?>/admin/users/index.php"
+                               class="btn btn-secondary">
+
+                                Cancel
+
+                            </a>
+
+                        <?php endif; ?>
+
+
+                    </form>
+
+                </div>
 
             </div>
 
@@ -613,17 +747,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     </div>
 
-</div>
 
-<script src="<?php echo $baseUrl; ?>/assets/js/validation.js"></script>
+    <?php if (!$isModal): ?>
+
+        <script src="<?php echo $baseUrl; ?>/assets/js/validation.js"></script>
+
+    <?php else: ?>
+
+        <script src="<?php echo $baseUrl; ?>/assets/js/validation.js"></script>
+
+    <?php endif; ?>
+
 
 </body>
+
 </html>
+
 
 <?php
 
-// 19. Close Database Resources
+// Close Database Resources
 mysqli_free_result($roleResult);
+
 mysqli_close($conn);
 
 ?>

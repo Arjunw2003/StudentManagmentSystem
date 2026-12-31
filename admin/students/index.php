@@ -1,41 +1,40 @@
 
 <?php
 
-require_once "../../config/database.php";
-require_once "../../functions/auth_functions.php";
-require_once "../../functions/permission_functions.php";
-require_once "../../core/CSRF.php";
+require_once __DIR__ . "/../../config/database.php";
+require_once __DIR__ . "/../../functions/auth_functions.php";
+require_once __DIR__ . "/../../functions/permission_functions.php";
+require_once __DIR__ . "/../../core/CSRF.php";
 
+// Authentication and Role Check
 $user = requireRole($conn, ["Admin", "Staff", "Viewer"]);
 
-
-// Check whether the logged-in user has student.view permission.
+// Student View Permission
 requirePermission($conn, $user, "student.view");
-
 
 $baseUrl = "/InternshipTask/StudentManagementSystem";
 
 
+// ==========================================
+// SEARCH AND FILTERS
+// ==========================================
 
-// Search keyword
 $search = trim($_GET["search"] ?? "");
-
-// Course filter
 $courseFilter = trim($_GET["course"] ?? "");
-
-// Gender filter
 $genderFilter = trim($_GET["gender"] ?? "");
-
-// Status filter
 $statusFilter = trim($_GET["status"] ?? "");
-
-// Sorting option
 $sort = $_GET["sort"] ?? "newest";
 
 
-$courseQuery = "SELECT id, course_name
-                FROM courses
-                ORDER BY course_name ASC";
+// ==========================================
+// FETCH COURSES
+// ==========================================
+
+$courseQuery = "
+    SELECT id, course_name
+    FROM courses
+    ORDER BY course_name ASC
+";
 
 $courseResult = mysqli_query($conn, $courseQuery);
 
@@ -44,75 +43,58 @@ if (!$courseResult) {
 }
 
 
-// Only these predefined SQL ORDER BY clauses are allowed.
-// User input is never directly inserted into SQL.
+// ==========================================
+// ALLOWED SORTING OPTIONS
+// ==========================================
 
 $allowedSorts = [
-
     "newest" => "students.id DESC",
-
     "oldest" => "students.id ASC",
-
     "name_asc" => "students.first_name ASC, students.last_name ASC",
-
     "name_desc" => "students.first_name DESC, students.last_name DESC",
-
     "id_asc" => "students.id ASC",
-
     "id_desc" => "students.id DESC"
-
 ];
 
 
-// Validate sorting option
+// Validate Sorting
 if (!array_key_exists($sort, $allowedSorts)) {
-
     $sort = "newest";
-
 }
 
 
-// ======================================================
-// 8. MAIN STUDENT SELECT QUERY
-// ======================================================
+// ==========================================
+// MAIN STUDENT QUERY
+// ==========================================
 
-// Fetch student information and course name.
+$sql = "
+    SELECT
+        students.id,
+        students.first_name,
+        students.last_name,
+        students.email,
+        students.phone,
+        students.gender,
+        students.status,
+        students.photo,
+        courses.course_name
 
-$sql = "SELECT
-            students.id,
-            students.first_name,
-            students.last_name,
-            students.email,
-            students.phone,
-            students.gender,
-            students.status,
-            students.photo,
-            courses.course_name
+    FROM students
 
-        FROM students
-
-        LEFT JOIN courses
-            ON students.course_id = courses.id";
+    LEFT JOIN courses
+    ON students.course_id = courses.id
+";
 
 
-// ======================================================
-// 9. CREATE DYNAMIC WHERE CONDITIONS
-// ======================================================
-
-// Store conditions, parameters and parameter types.
-
+// Dynamic Conditions
 $conditions = [];
-
 $params = [];
-
 $types = "";
 
 
-// ======================================================
-// 10. STUDENT SEARCH FUNCTIONALITY
-// ======================================================
-
-// Search student by first name, last name or email.
+// ==========================================
+// SEARCH STUDENT
+// ==========================================
 
 if ($search !== "") {
 
@@ -125,42 +107,34 @@ if ($search !== "") {
     $searchTerm = "%" . $search . "%";
 
     $params[] = $searchTerm;
-
     $params[] = $searchTerm;
-
     $params[] = $searchTerm;
 
     $types .= "sss";
-
 }
 
 
-// ======================================================
-// 11. COURSE FILTER FUNCTIONALITY
-// ======================================================
-
-// Filter students according to selected course ID.
+// ==========================================
+// COURSE FILTER
+// ==========================================
 
 if (
     $courseFilter !== "" &&
     ctype_digit($courseFilter) &&
-    (int)$courseFilter > 0
+    (int) $courseFilter > 0
 ) {
 
     $conditions[] = "students.course_id = ?";
 
-    $params[] = (int)$courseFilter;
+    $params[] = (int) $courseFilter;
 
     $types .= "i";
-
 }
 
 
-// ======================================================
-// 12. GENDER FILTER FUNCTIONALITY
-// ======================================================
-
-// Filter students by Male, Female or Other.
+// ==========================================
+// GENDER FILTER
+// ==========================================
 
 if (in_array($genderFilter, ["Male", "Female", "Other"], true)) {
 
@@ -169,15 +143,12 @@ if (in_array($genderFilter, ["Male", "Female", "Other"], true)) {
     $params[] = $genderFilter;
 
     $types .= "s";
-
 }
 
 
-// ======================================================
-// 13. STATUS FILTER FUNCTIONALITY
-// ======================================================
-
-// Filter students by Active or Inactive status.
+// ==========================================
+// STATUS FILTER
+// ==========================================
 
 if (in_array($statusFilter, ["Active", "Inactive"], true)) {
 
@@ -186,16 +157,10 @@ if (in_array($statusFilter, ["Active", "Inactive"], true)) {
     $params[] = $statusFilter;
 
     $types .= "s";
-
 }
 
 
-// ======================================================
-// 14. APPLY ALL SEARCH AND FILTER CONDITIONS
-// ======================================================
-
-// Combine multiple conditions using AND.
-
+// Apply Conditions
 if (!empty($conditions)) {
 
     $sql .= " WHERE " . implode(" AND ", $conditions);
@@ -203,32 +168,22 @@ if (!empty($conditions)) {
 }
 
 
-// ======================================================
-// 15. STUDENT SORTING FUNCTIONALITY
-// ======================================================
-
-// Apply selected sorting option.
-
+// Apply Sorting
 $sql .= " ORDER BY " . $allowedSorts[$sort];
 
 
-// ======================================================
-// 16. PREPARED STATEMENT EXECUTION
-// ======================================================
-
-// Prepare SQL query to prevent SQL injection.
+// ==========================================
+// PREPARED STATEMENT
+// ==========================================
 
 $stmt = mysqli_prepare($conn, $sql);
 
 if (!$stmt) {
-
     die("Query Preparation Failed");
-
 }
 
 
-// Bind parameters when filters are applied.
-
+// Bind Parameters
 if (!empty($params)) {
 
     mysqli_stmt_bind_param(
@@ -240,25 +195,20 @@ if (!empty($params)) {
 }
 
 
-// Execute query.
-
+// Execute Query
 mysqli_stmt_execute($stmt);
-
-
-// Fetch result.
 
 $result = mysqli_stmt_get_result($stmt);
 
 if (!$result) {
-
     die("Student Query Failed");
-
 }
 
 ?>
 
-<!DOCTYPE html>
 
+
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -272,672 +222,606 @@ if (!$result) {
 
     <!-- Bootstrap CSS -->
 
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
 
-    <!-- Custom Project CSS -->
+    <!-- Bootstrap Icons -->
 
-    <link
-        rel="stylesheet"
-        href="<?php echo $baseUrl; ?>/assets/css/style.css"
-    >
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+
+    <!-- Custom CSS -->
+
+    <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
 
 </head>
+
 
 <body>
 
 
-<?php include "../../includes/sidebar.php"; ?>
+    <!-- SIDEBAR -->
+
+    <?php include __DIR__ . "/../../includes/sidebar.php"; ?>
 
 
-<div class="main-content">
+    <div class="main-content">
 
-    <div class="container-fluid">
-
-
-        <div class="d-flex justify-content-between align-items-center mb-4">
-
-            <h2>Student Records</h2>
+        <div class="container-fluid">
 
 
+            <!-- ======================================
+             PAGE HEADER
+        ======================================= -->
 
-            <?php if (hasPermission($conn, $user, "student.create")): ?>
+            <div class="d-flex justify-content-between align-items-center mb-4">
 
-                <a
-                    href="<?php echo $baseUrl; ?>/admin/students/create.php"
-                    class="btn btn-primary"
-                >
+                <h2>Student Records</h2>
 
-                    <i class="bi bi-plus-circle"></i>
-                    Add Student
 
-                </a>
+                <!-- ADD STUDENT BUTTON -->
+
+                <?php if (hasPermission($conn, $user, "student.create")): ?>
+
+                    <button type="button" class="btn btn-primary" onclick="openStudentFormModal(studentId)">
+
+                        <i class="bi bi-plus-circle"></i>
+
+                        Add Student
+
+                    </button>
+
+                <?php endif; ?>
+
+            </div>
+
+
+
+            <!-- ======================================
+             SUCCESS MESSAGES
+        ======================================= -->
+
+
+            <?php if (isset($_GET["created"])): ?>
+
+                <div class="alert alert-success alert-dismissible fade show">
+
+                    Student created successfully.
+
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+                </div>
 
             <?php endif; ?>
 
-        </div>
+
+            <?php if (isset($_GET["updated"])): ?>
+
+                <div class="alert alert-success alert-dismissible fade show">
+
+                    Student updated successfully.
+
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+                </div>
+
+            <?php endif; ?>
 
 
-        <!-- Student deleted message -->
+            <?php if (isset($_GET["inactive"])): ?>
 
-        <?php if (isset($_GET["deleted"])): ?>
+                <div class="alert alert-success alert-dismissible fade show">
 
-            <div class="alert alert-success alert-dismissible fade show">
+                    Student status changed to Inactive successfully.
 
-                Student deleted successfully.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 
-                <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                ></button>
+                </div>
 
-            </div>
-
-        <?php endif; ?>
+            <?php endif; ?>
 
 
-        <!-- Student updated message -->
+            <?php if (isset($_GET["active"])): ?>
 
-        <?php if (isset($_GET["updated"])): ?>
+                <div class="alert alert-success alert-dismissible fade show">
 
-            <div class="alert alert-success alert-dismissible fade show">
+                    Student status changed to Active successfully.
 
-                Student updated successfully.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 
-                <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                ></button>
+                </div>
 
-            </div>
-
-        <?php endif; ?>
+            <?php endif; ?>
 
 
-        <!-- ==================================================
-             21. SEARCH, FILTER AND SORT FORM
-        =================================================== -->
+            <?php if (isset($_GET["deleted"])): ?>
 
-        <div class="card shadow-sm mb-4">
+                <div class="alert alert-success alert-dismissible fade show">
 
-            <div class="card-header">
+                    Student deleted successfully.
 
-                <h5 class="mb-0">
-                    Search, Filter and Sort Students
-                </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 
-            </div>
+                </div>
+
+            <?php endif; ?>
 
 
-            <div class="card-body">
 
-                <form method="GET" action="">
+            <!-- ======================================
+             SEARCH AND FILTER CARD
+        ======================================= -->
 
+            <div class="card shadow-sm mb-4">
 
-                    <div class="row g-3">
+                <div class="card-header">
 
+                    <h5 class="mb-0">
+                        Search, Filter and Sort Students
+                    </h5>
 
-                        <!-- ==================================
-                             21.1 SEARCH BY NAME OR EMAIL
-                        =================================== -->
-
-                        <div class="col-md-3">
-
-                            <label class="form-label">
-                                Search Student
-                            </label>
-
-                            <input
-                                type="text"
-                                name="search"
-                                class="form-control"
-                                placeholder="Enter name or email"
-                                value="<?php echo htmlspecialchars($search); ?>"
-                            >
-
-                        </div>
+                </div>
 
 
-                        <!-- ==================================
-                             21.2 COURSE FILTER DROPDOWN
-                        =================================== -->
+                <div class="card-body">
 
-                        <div class="col-md-2">
-
-                            <label class="form-label">
-                                Course
-                            </label>
-
-                            <select
-                                name="course"
-                                class="form-select"
-                            >
-
-                                <option value="">
-                                    All Courses
-                                </option>
+                    <form method="GET" action="">
 
 
-                                <?php while ($course = mysqli_fetch_assoc($courseResult)): ?>
+                        <div class="row g-3">
 
-                                    <option
-                                        value="<?php echo (int)$course["id"]; ?>"
-                                        <?php
+
+                            <!-- SEARCH -->
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+                                    Search Student
+                                </label>
+
+                                <input type="text" name="search" class="form-control" placeholder="Enter name or email"
+                                    value="<?php echo htmlspecialchars($search); ?>">
+
+                            </div>
+
+
+
+                            <!-- COURSE FILTER -->
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Course
+                                </label>
+
+                                <select name="course" class="form-select">
+
+                                    <option value="">
+                                        All Courses
+                                    </option>
+
+
+                                    <?php while ($course = mysqli_fetch_assoc($courseResult)): ?>
+
+                                        <option value="<?php echo (int) $course["id"]; ?>" <?php
+
                                         echo (
-                                            $courseFilter === (string)$course["id"]
+                                            $courseFilter === (string) $course["id"]
                                         ) ? "selected" : "";
                                         ?>
-                                    >
+                                                            >
 
                                         <?php echo htmlspecialchars($course["course_name"]); ?>
 
+                                        </option>
+
+                                    <?php endwhile; ?>
+
+                                </select>
+
+                            </div>
+
+
+
+                            <!-- GENDER FILTER -->
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Gender
+                                </label>
+
+                                <select name="gender" class="form-select">
+
+                                    <option value="">
+                                        All Genders
                                     </option>
 
-                                <?php endwhile; ?>
 
-                            </select>
+                                    <option value="Male" <?php echo ($genderFilter === "Male") ? "selected" : ""; ?>
+                                >
+                                        Male
+                                    </option>
+
+
+                                    <option value="Female" <?php echo ($genderFilter === "Female") ? "selected" : ""; ?>
+                                >
+                                        Female
+                                    </option>
+
+
+                                    <option value="Other" <?php echo ($genderFilter === "Other") ? "selected" : ""; ?>
+                                >
+                                        Other
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+
+                            <!-- STATUS FILTER -->
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Status
+                                </label>
+
+                                <select name="status" class="form-select">
+
+                                    <option value="">
+                                        All Status
+                                    </option>
+
+
+                                    <option value="Active" <?php echo ($statusFilter === "Active") ? "selected" : ""; ?>
+                                >
+                                        Active
+                                    </option>
+
+
+                                    <option value="Inactive"
+                                        <?php echo ($statusFilter === "Inactive") ? "selected" : ""; ?>
+                                >
+                                        Inactive
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+
+                            <!-- SORTING -->
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+                                    Sort By
+                                </label>
+
+                                <select name="sort" class="form-select">
+
+                                    <option value="newest" <?php echo ($sort === "newest") ? "selected" : ""; ?>
+                                >
+                                        Newest First
+                                    </option>
+
+
+                                    <option value="oldest" <?php echo ($sort === "oldest") ? "selected" : ""; ?>
+                                >
+                                        Oldest First
+                                    </option>
+
+
+                                    <option value="name_asc" <?php echo ($sort === "name_asc") ? "selected" : ""; ?>
+                                >
+                                        Name A to Z
+                                    </option>
+
+
+                                    <option value="name_desc" <?php echo ($sort === "name_desc") ? "selected" : ""; ?>
+                                >
+                                        Name Z to A
+                                    </option>
+
+
+                                    <option value="id_asc" <?php echo ($sort === "id_asc") ? "selected" : ""; ?>
+                                >
+                                        ID Low to High
+                                    </option>
+
+
+                                    <option value="id_desc" <?php echo ($sort === "id_desc") ? "selected" : ""; ?>
+                                >
+                                        ID High to Low
+                                    </option>
+
+                                </select>
+
+                            </div>
+
 
                         </div>
 
 
-                        <!-- ==================================
-                             21.3 GENDER FILTER DROPDOWN
-                        =================================== -->
 
-                        <div class="col-md-2">
+                        <!-- FILTER BUTTONS -->
 
-                            <label class="form-label">
-                                Gender
-                            </label>
+                        <div class="mt-3">
 
-                            <select
-                                name="gender"
-                                class="form-select"
-                            >
-
-                                <option value="">
-                                    All Genders
-                                </option>
+                            <button type="submit" class="btn btn-primary">
+                                Apply
+                            </button>
 
 
-                                <option
-                                    value="Male"
-                                    <?php echo ($genderFilter === "Male") ? "selected" : ""; ?>
-                                >
-                                    Male
-                                </option>
-
-
-                                <option
-                                    value="Female"
-                                    <?php echo ($genderFilter === "Female") ? "selected" : ""; ?>
-                                >
-                                    Female
-                                </option>
-
-
-                                <option
-                                    value="Other"
-                                    <?php echo ($genderFilter === "Other") ? "selected" : ""; ?>
-                                >
-                                    Other
-                                </option>
-
-                            </select>
+                            <a href="<?php echo $baseUrl; ?>/admin/students/index.php" class="btn btn-secondary">
+                                Reset All
+                            </a>
 
                         </div>
 
 
-                        <!-- ==================================
-                             21.4 STATUS FILTER DROPDOWN
-                        =================================== -->
+                    </form>
 
-                        <div class="col-md-2">
-
-                            <label class="form-label">
-                                Status
-                            </label>
-
-                            <select
-                                name="status"
-                                class="form-select"
-                            >
-
-                                <option value="">
-                                    All Status
-                                </option>
-
-
-                                <option
-                                    value="Active"
-                                    <?php echo ($statusFilter === "Active") ? "selected" : ""; ?>
-                                >
-                                    Active
-                                </option>
-
-
-                                <option
-                                    value="Inactive"
-                                    <?php echo ($statusFilter === "Inactive") ? "selected" : ""; ?>
-                                >
-                                    Inactive
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        <!-- ==================================
-                             21.5 SORTING DROPDOWN
-                        =================================== -->
-
-                        <div class="col-md-3">
-
-                            <label class="form-label">
-                                Sort By
-                            </label>
-
-                            <select
-                                name="sort"
-                                class="form-select"
-                            >
-
-                                <option
-                                    value="newest"
-                                    <?php echo ($sort === "newest") ? "selected" : ""; ?>
-                                >
-                                    Newest First
-                                </option>
-
-
-                                <option
-                                    value="oldest"
-                                    <?php echo ($sort === "oldest") ? "selected" : ""; ?>
-                                >
-                                    Oldest First
-                                </option>
-
-
-                                <option
-                                    value="name_asc"
-                                    <?php echo ($sort === "name_asc") ? "selected" : ""; ?>
-                                >
-                                    Name A to Z
-                                </option>
-
-
-                                <option
-                                    value="name_desc"
-                                    <?php echo ($sort === "name_desc") ? "selected" : ""; ?>
-                                >
-                                    Name Z to A
-                                </option>
-
-
-                                <option
-                                    value="id_asc"
-                                    <?php echo ($sort === "id_asc") ? "selected" : ""; ?>
-                                >
-                                    ID Low to High
-                                </option>
-
-
-                                <option
-                                    value="id_desc"
-                                    <?php echo ($sort === "id_desc") ? "selected" : ""; ?>
-                                >
-                                    ID High to Low
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                    </div>
-
-
-                    <!-- ==================================
-                         21.6 FILTER AND RESET BUTTONS
-                    =================================== -->
-
-                    <div class="mt-3">
-
-                        <button
-                            type="submit"
-                            class="btn btn-primary"
-                        >
-
-                            Apply
-
-                        </button>
-
-
-                        <a
-                            href="<?php echo $baseUrl; ?>/admin/students/index.php"
-                            class="btn btn-secondary"
-                        >
-
-                            Reset All
-
-                        </a>
-
-                    </div>
-
-
-                </form>
-
-            </div>
-
-        </div>
-
-
-        <!-- ==================================================
-             22. STUDENT RECORDS TABLE
-        =================================================== -->
-
-        <div class="card shadow-sm">
-
-            <div class="card-header">
-
-                <h5 class="mb-0">
-                    Student List
-                </h5>
+                </div>
 
             </div>
 
 
-            <div class="card-body">
 
-                <div class="table-responsive">
+            <!-- ======================================
+             STUDENT RECORDS TABLE
+        ======================================= -->
 
+            <div class="card shadow-sm">
 
-                    <table class="table table-bordered table-hover align-middle">
+                <div class="card-header">
 
+                    <h5 class="mb-0">
+                        Student List
+                    </h5>
 
-                        <!-- TABLE HEADER -->
-
-                        <thead class="table-dark">
-
-                            <tr>
-
-                                <th>ID</th>
-
-                                <th>Photo</th>
-
-                                <th>Student Name</th>
-
-                                <th>Email</th>
-
-                                <th>Phone</th>
-
-                                <th>Course</th>
-
-                                <th>Gender</th>
-
-                                <th>Status</th>
-
-                                <th>Action</th>
-
-                            </tr>
-
-                        </thead>
+                </div>
 
 
-                        <!-- TABLE BODY -->
+                <div class="card-body">
 
-                        <tbody>
-
-
-                        <?php
-
-                        // Serial number starts from 1.
-                        $srNo = 1;
+                    <div class="table-responsive">
 
 
-                        // Check whether records are available.
-
-                        if (mysqli_num_rows($result) > 0):
+                        <table class="table table-bordered table-hover align-middle">
 
 
-                            // Display student records one by one.
+                            <thead class="table-dark">
 
-                            while ($student = mysqli_fetch_assoc($result)):
+                                <tr>
 
-                        ?>
+                                    <th>ID</th>
 
+                                    <th>Photo</th>
 
-                            <tr>
+                                    <th>Student Name</th>
 
+                                    <th>Email</th>
 
-                                <!-- ==================================
-                                     22.1 SERIAL NUMBER
-                                =================================== -->
+                                    <th>Phone</th>
 
-                                <td>
+                                    <th>Course</th>
 
-                                    <?php echo $srNo++; ?>
+                                    <th>Gender</th>
 
-                                </td>
+                                    <th>Status</th>
 
+                                    <th>Action</th>
 
-                                <!-- ==================================
-                                     22.2 STUDENT PHOTO
-                                =================================== -->
+                                </tr>
 
-                                <td>
-
-                                    <?php if (!empty($student["photo"])): ?>
-
-                                        <img
-                                            src="<?php echo $baseUrl; ?>/uploads/student_photos/<?php echo htmlspecialchars(basename($student["photo"])); ?>"
-                                            width="50"
-                                            height="50"
-                                            style="object-fit: cover; border-radius: 50%;"
-                                            alt="Student Photo"
-                                        >
-
-                                    <?php else: ?>
-
-                                        <span class="text-muted">
-                                            No Photo
-                                        </span>
-
-                                    <?php endif; ?>
-
-                                </td>
+                            </thead>
 
 
-                                <!-- ==================================
-                                     22.3 STUDENT FULL NAME
-                                =================================== -->
 
-                                <td>
+                            <tbody>
 
-                                    <?php
 
-                                    echo htmlspecialchars(
-                                        $student["first_name"] . " " . $student["last_name"]
-                                    );
+                                <?php
+
+                                $srNo = 1;
+
+                                if (mysqli_num_rows($result) > 0):
+
+                                    while ($student = mysqli_fetch_assoc($result)):
+
+                                        ?>
+
+
+                                        <tr>
+
+
+                                            <!-- SERIAL NUMBER -->
+
+                                            <td>
+                                        <?php echo $srNo++; ?>
+                                            </td>
+
+
+
+                                            <!-- STUDENT PHOTO -->
+
+                                            <td>
+
+                                        <?php if (!empty($student["photo"])): ?>
+
+                                            <img
+                                                src="<?php echo $baseUrl; ?>/uploads/student_photos/<?php echo rawurlencode(basename($student["photo"])); ?>"
+                                                width="50" height="50" style="object-fit:cover;border-radius:50%;"
+                                                alt="Student Photo">
+
+                                        <?php else: ?>
+
+                                            <span class="text-muted">
+                                                No Photo
+                                            </span>
+
+                                        <?php endif; ?>
+
+                                            </td>
+
+
+
+                                            <!-- STUDENT NAME -->
+
+                                            <td>
+
+                                        <?php
+
+                                        echo htmlspecialchars(
+                                            $student["first_name"] . " " . $student["last_name"]
+                                        );
+
+                                        ?>
+
+                                            </td>
+
+
+
+                                            <!-- EMAIL -->
+
+                                            <td>
+
+                                        <?php echo htmlspecialchars($student["email"]); ?>
+
+                                            </td>
+
+
+
+                                            <!-- PHONE -->
+
+                                            <td>
+
+                                        <?php echo htmlspecialchars($student["phone"] ?? ""); ?>
+
+                                            </td>
+
+
+
+                                            <!-- COURSE -->
+
+                                            <td>
+
+                                        <?php echo htmlspecialchars($student["course_name"] ?? "N/A"); ?>
+
+                                            </td>
+
+
+
+                                            <!-- GENDER -->
+
+                                            <td>
+
+                                        <?php echo htmlspecialchars($student["gender"] ?? "N/A"); ?>
+
+                                            </td>
+
+
+
+                                            <!-- STATUS -->
+
+                                            <td>
+
+                                        <?php if ($student["status"] === "Active"): ?>
+
+                                            <span class="badge bg-success">
+                                                Active
+                                            </span>
+
+                                        <?php else: ?>
+
+                                            <span class="badge bg-danger">
+                                                Inactive
+                                            </span>
+
+                                        <?php endif; ?>
+
+                                            </td>
+
+
+
+                                            <!-- ACTION BUTTONS -->
+
+                                            <td>
+
+
+                                                <!-- VIEW BUTTON -->
+
+                                                <button type="button" class="btn btn-info btn-sm mb-1"
+                                                    onclick="viewStudent(<?php echo (int) $student['id']; ?>)">
+                                                    View
+                                                </button>
+
+
+
+                                                <!-- EDIT BUTTON -->
+
+                                        <?php if (hasPermission($conn, $user, "student.update")): ?>
+
+                                            <button type="button" class="btn btn-warning btn-sm mb-1"
+                                                onclick="openStudentFormModal(<?php echo (int) $student['id']; ?>)">
+                                                Edit
+                                            </button>
+
+                                        <?php endif; ?>
+
+
+
+                                                <!-- DELETE BUTTON -->
+
+                                        <?php if (hasPermission($conn, $user, "student.delete")): ?>
+
+                                            <form action="<?php echo $baseUrl; ?>/admin/students/delete.php" method="POST"
+                                                style="display:inline;"
+                                                onsubmit="return confirm('Are you sure you want to delete this student?');">
+
+
+                                                <input type="hidden" name="student_id"
+                                                    value="<?php echo (int) $student['id']; ?>">
+
+
+                                                <input type="hidden" name="csrf_token"
+                                                    value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
+
+
+                                                <button type="submit" class="btn btn-danger btn-sm mb-1">
+                                                    Delete
+                                                </button>
+
+
+                                            </form>
+
+                                        <?php endif; ?>
+
+
+                                            </td>
+
+
+                                        </tr>
+
+
+                                        <?php
+
+                                    endwhile;
+
+                                else:
 
                                     ?>
 
-                                </td>
 
+                                    <tr>
 
-                                <!-- ==================================
-                                     22.4 STUDENT EMAIL
-                                =================================== -->
+                                        <td colspan="9" class="text-center text-muted">
 
-                                <td>
-
-                                    <?php echo htmlspecialchars($student["email"]); ?>
-
-                                </td>
-
-
-                                <!-- ==================================
-                                     22.5 STUDENT PHONE
-                                =================================== -->
-
-                                <td>
-
-                                    <?php echo htmlspecialchars($student["phone"] ?? ""); ?>
-
-                                </td>
-
-
-                                <!-- ==================================
-                                     22.6 STUDENT COURSE
-                                =================================== -->
-
-                                <td>
-
-                                    <?php echo htmlspecialchars($student["course_name"] ?? "N/A"); ?>
-
-                                </td>
-
-
-                                <!-- ==================================
-                                     22.7 STUDENT GENDER
-                                =================================== -->
-
-                                <td>
-
-                                    <?php echo htmlspecialchars($student["gender"] ?? "N/A"); ?>
-
-                                </td>
-
-
-                                <!-- ==================================
-                                     22.8 STUDENT STATUS
-                                =================================== -->
-
-                                <td>
-
-                                    <?php if ($student["status"] === "Active"): ?>
-
-                                        <span class="badge bg-success">
-                                            Active
-                                        </span>
-
-                                    <?php else: ?>
-
-                                        <span class="badge bg-danger">
-                                            Inactive
-                                        </span>
-
-                                    <?php endif; ?>
-
-                                </td>
-
-
-                                <!-- ==================================
-                                     22.9 STUDENT ACTION BUTTONS
-                                =================================== -->
-
-                                <td>
-
-
-                                    <!-- VIEW STUDENT BUTTON -->
-
-                                    <button
-                                        type="button"
-                                        class="btn btn-info btn-sm"
-                                        onclick="viewStudent(<?php echo (int)$student['id']; ?>)">
-                                        View
-                                    </button>
-
-
-                                    <!-- EDIT STUDENT BUTTON -->
-
-                                    <?php if (hasPermission($conn, $user, "student.update")): ?>
-
-                                 <a href="create.php?id=<?php echo (int)$student['id']; ?>"
-                                    class="btn btn-warning btn-sm">
-                                    Edit
-                                </a>
-
-                                    <?php endif; ?>
-
-
-                                    <!-- DELETE STUDENT BUTTON -->
-
-                                    <?php if (hasPermission($conn, $user, "student.delete")): ?>
-
-
-                                        <form
-                                            action="<?php echo $baseUrl; ?>/admin/students/delete.php"
-                                            method="POST"
-                                            style="display: inline;"
-                                            onsubmit="return confirm('Are you sure you want to delete this student?');"
-                                        >
-
-
-                                            <!-- Actual database student ID -->
-
-                                            <input
-                                                type="hidden"
-                                                name="student_id"
-                                                value="<?php echo (int)$student['id']; ?>"
-                                            >
-
-
-                                            <!-- CSRF Security Token -->
-
-                                            <input
-                                                type="hidden"
-                                                name="csrf_token"
-                                                value="<?php echo htmlspecialchars(generateCSRFToken()); ?>"
-                                            >
-
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-sm btn-danger mb-1"
-                                            >
-
-                                                Delete
-
-                                            </button>
-
-
-                                        </form>
-
-
-                                    <?php endif; ?>
-
-
-                                </td>
-
-
-                            </tr>
-
-
-                        <?php
-
-                            endwhile;
-
-
-                        else:
-
-                        ?>
-
-
-                            <!-- NO RECORD FOUND MESSAGE -->
-
-                            <tr>
-
-                                <td
-                                    colspan="9"
-                                    class="text-center text-muted"
-                                >
 
                                     <?php
 
@@ -959,128 +843,209 @@ if (!$result) {
 
                                     ?>
 
-                                </td>
 
-                            </tr>
+                                        </td>
 
-
-                        <?php endif; ?>
+                                    </tr>
 
 
-                        </tbody>
+                                <?php endif; ?>
 
 
-                    </table>
+                            </tbody>
 
+                        </table>
+
+
+                    </div>
 
                 </div>
 
             </div>
 
-        </div>
 
+        </div>
 
     </div>
 
-</div>
 
 
-<!-- Student View Modal -->
-<div class="modal fade" id="studentViewModal" tabindex="-1" aria-hidden="true">
+    <!-- ======================================
+     ADD / EDIT STUDENT MODAL
+     Reusable Separate File
+======================================= -->
 
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <?php include __DIR__ . "/../../includes/student_form_modal.php"; ?>
 
-        <div class="modal-content">
 
-            <div class="modal-header">
 
-                <h5 class="modal-title">Student Profile</h5>
+    <!-- ======================================
+     VIEW STUDENT MODAL
+======================================= -->
 
-                <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal"
-                    aria-label="Close">
-                </button>
+    <div class="modal fade" id="studentViewModal" tabindex="-1" aria-hidden="true">
 
-            </div>
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
 
-            <div class="modal-body" id="studentModalBody">
+            <div class="modal-content">
 
-                <div class="text-center p-4">
-                    Loading student details...
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        Student Profile
+                    </h5>
+
+
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+
                 </div>
 
+
+
+                <div class="modal-body" id="studentModalBody">
+
+                    <div class="text-center p-4">
+                        Loading student details...
+                    </div>
+
+                </div>
+
+
             </div>
 
         </div>
 
     </div>
 
-</div>
 
-<!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-<!-- Student Modal Script -->
-<script>
+    <!-- ======================================
+     JAVASCRIPT FILES
+======================================= -->
 
-function viewStudent(studentId) {
 
-    const modalElement = document.getElementById("studentViewModal");
+    <!-- Bootstrap JavaScript -->
 
-    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
 
-    const modalBody = document.getElementById("studentModalBody");
 
-    modalBody.innerHTML = `
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+
+    <!-- Reusable Add / Edit Student Modal -->
+
+    <script src="<?php echo $baseUrl; ?>/assets/js/modal.js"></script>
+
+
+
+    <script>
+        // ==========================================
+        // VIEW STUDENT DETAILS MODAL
+        // ==========================================
+
+        function viewStudent(studentId) {
+
+            const modalElement = document.getElementById("studentViewModal");
+
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+            const modalBody = document.getElementById("studentModalBody");
+
+
+            modalBody.innerHTML = `
         <div class="text-center p-4">
             Loading student details...
         </div>
     `;
 
-    modal.show();
 
-    fetch("view.php?id=" + encodeURIComponent(studentId), {
-        method: "GET",
-        credentials: "same-origin"
-    })
+            modal.show();
 
-    .then(response => {
 
-        if (!response.ok) {
-            throw new Error("Unable to load student details.");
-        }
+            fetch(
+                "<?php echo $baseUrl; ?>/admin/students/view.php?id=" +
+                    encodeURIComponent(studentId),
+                {
+                    method: "GET",
+                    credentials: "same-origin"
+                }
+            )
 
-        return response.text();
 
-    })
+                .then(response => {
 
-    .then(data => {
+                    if (!response.ok) {
+                        throw new Error("Unable to load student details.");
+                    }
 
-        modalBody.innerHTML = data;
+                    return response.text();
 
-    })
+                })
 
-    .catch(error => {
 
-        modalBody.innerHTML = `
+                .then(data => {
+
+                    modalBody.innerHTML = data;
+
+                })
+
+
+                .catch(error => {
+
+                    console.error(error);
+
+                    modalBody.innerHTML = `
             <div class="alert alert-danger">
                 Failed to load student details.
             </div>
         `;
 
-    });
+                });
 
-}
+        }
 
-</script>
+        //   Suceess Msg
 
-<!-- ======================================================
-     23. BOOTSTRAP JAVASCRIPT
-======================================================= -->
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const url = new URL(window.location.href);
+
+            const successParams = [
+                "created",
+                "updated",
+                "inactive",
+                "active",
+                "deleted"
+            ];
+
+            let parameterFound = false;
+
+            successParams.forEach(function (param) {
+                if (url.searchParams.has(param)) {
+                    url.searchParams.delete(param);
+                    parameterFound = true;
+                }
+            });
+
+            // Remove success parameters from URL
+            if (parameterFound) {
+                window.history.replaceState({}, document.title, url.toString());
+            }
+
+            // Hide success messages after 3 seconds
+            const alerts = document.querySelectorAll(".alert-success");
+
+            alerts.forEach(function (alert) {
+                setTimeout(function () {
+                    const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+                    bsAlert.close();
+                }, 3000);
+            });
+
+        });
+    </script>
+
 
 
 </body>
@@ -1090,9 +1055,9 @@ function viewStudent(studentId) {
 
 <?php
 
-// ======================================================
-// 24. CLOSE DATABASE RESOURCES
-// ======================================================
+// ==========================================
+// CLOSE DATABASE RESOURCES
+// ==========================================
 
 mysqli_free_result($result);
 

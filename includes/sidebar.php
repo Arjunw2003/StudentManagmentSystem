@@ -92,9 +92,11 @@ if ($user["role_name"] === "Admin") {
 
         <!-- Logout -->
 
+        <!-- Logout -->
+
         <li class="nav-item">
 
-            <form action="<?php echo $baseUrl; ?>/auth/logout.php" method="POST">
+            <form action="<?php echo $baseUrl; ?>/auth/logout.php" method="POST" onsubmit="return confirmLogout();">
 
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
 
@@ -103,6 +105,10 @@ if ($user["role_name"] === "Admin") {
                 </button>
 
             </form>
+
+        </li>
+
+        <script src="/InternshipTask/StudentManagementSystem/assets/js/modal.js"></script>
 
         </li>
 

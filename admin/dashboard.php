@@ -1,4 +1,3 @@
-```php
 <?php
 
 require_once "../config/database.php";
@@ -367,4 +366,3 @@ $canViewUsers = hasPermission(
 mysqli_close($conn);
 
 ?>
-```
