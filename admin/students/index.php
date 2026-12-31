@@ -263,7 +263,7 @@ if (!$result) {
 
                 <?php if (hasPermission($conn, $user, "student.create")): ?>
 
-                    <button type="button" class="btn btn-primary" onclick="openStudentFormModal(studentId)">
+                    <button type="button" class="btn btn-primary" onclick="openStudentFormModal()">
 
                         <i class="bi bi-plus-circle"></i>
 
@@ -409,7 +409,7 @@ if (!$result) {
                                             $courseFilter === (string) $course["id"]
                                         ) ? "selected" : "";
                                         ?>
-                                                            >
+                                                                >
 
                                         <?php echo htmlspecialchars($course["course_name"]); ?>
 
