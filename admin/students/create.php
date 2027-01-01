@@ -475,6 +475,23 @@ if (!$courseResult) {
             body.student-modal-page .container {
                 max-width: 100% !important;
             }
+
+            body.student-modal-page {
+                margin: 0;
+                padding: 12px;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+
+            body.student-modal-page .main-content {
+                margin-left: 0 !important;
+                padding: 0 !important;
+                width: 100%;
+            }
+
+            body.student-modal-page .container {
+                max-width: 100% !important;
+            }
         </style>
     <?php endif; ?>
 
@@ -524,224 +541,166 @@ if (!$courseResult) {
                         <input type="hidden" name="csrf_token"
                             value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
 
-                        <!-- First Name -->
-                        <div class="mb-3">
 
-                            <label class="form-label">
-                                First Name <span class="text-danger">*</span>
-                            </label>
+                        <!-- Two Column Form Layout -->
+                        <div class="row">
 
-                            <input type="text" name="first_name" class="form-control"
-                                value="<?php echo htmlspecialchars($firstName); ?>" maxlength="100" required>
-
-                        </div>
-
-                        <!-- Last Name -->
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Last Name <span class="text-danger">*</span>
-                            </label>
-
-                            <input type="text" name="last_name" class="form-control"
-                                value="<?php echo htmlspecialchars($lastName); ?>" maxlength="100" required>
-
-                        </div>
-
-                        <!-- Email -->
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Email Address <span class="text-danger">*</span>
-                            </label>
-
-                            <input type="email" name="email" class="form-control"
-                                value="<?php echo htmlspecialchars($email); ?>" maxlength="150" required>
-
-                        </div>
-
-                        <!-- Phone -->
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Phone Number
-                            </label>
-
-                            <input type="text" name="phone" class="form-control"
-                                value="<?php echo htmlspecialchars($phone); ?>" maxlength="20"
-                                placeholder="Enter 10-digit phone number">
-
-                        </div>
-
-                        <!-- Course -->
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Select Course <span class="text-danger">*</span>
-                            </label>
-
-                            <select name="course_id" class="form-select" required>
-
-                                <option value="">Select Course</option>
-
-                                <?php while ($course = mysqli_fetch_assoc($courseResult)): ?>
-
-                                    <option value="<?php echo (int) $course["id"]; ?>"
-                                    <?php echo ($courseId === (string) $course["id"]) ? "selected" : ""; ?>
-                                        >
-                                    <?php echo htmlspecialchars($course["course_name"]); ?>
-                                    </option>
-
-                                <?php endwhile; ?>
-
-                            </select>
-
-                        </div>
-
-                        <!-- Gender -->
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Gender
-                            </label>
-
-                            <select name="gender" class="form-select">
-
-                                <option value="">Select Gender</option>
-
-                                <option value="Male" <?php echo ($gender === "Male") ? "selected" : ""; ?>
-                                >
-                                    Male
-                                </option>
-
-                                <option value="Female" <?php echo ($gender === "Female") ? "selected" : ""; ?>
-                                >
-                                    Female
-                                </option>
-
-                                <option value="Other" <?php echo ($gender === "Other") ? "selected" : ""; ?>
-                                >
-                                    Other
-                                </option>
-
-                            </select>
-
-                        </div>
-
-                        <!-- DOB -->
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Date of Birth
-                            </label>
-
-                            <input type="date" name="dob" class="form-control"
-                                value="<?php echo htmlspecialchars($dob); ?>" max="<?php echo date('Y-m-d'); ?>">
-
-                        </div>
-
-                        <!-- Address -->
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Address
-                            </label>
-
-                            <textarea name="address" class="form-control"
-                                rows="3"><?php echo htmlspecialchars($address); ?></textarea>
-
-                        </div>
-
-                        <!-- Current Photo -->
-                        <?php if ($isEdit && !empty($oldPhoto)): ?>
-
-                            <div class="mb-3">
-
+                            <!-- First Name -->
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label">
-                                    Current Student Photo
+                                    First Name <span class="text-danger">*</span>
                                 </label>
-
-                                <br>
-
-                                <img
-                                    src="<?php echo $baseUrl; ?>/uploads/student_photos/<?php echo rawurlencode(basename($oldPhoto)); ?>"
-                                    alt="Student Photo" width="120" class="rounded border">
-
+                                <input type="text" name="first_name" class="form-control"
+                                    value="<?php echo htmlspecialchars($firstName); ?>" maxlength="100" required>
                             </div>
 
-                        <?php endif; ?>
+                            <!-- Last Name -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Last Name <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" name="last_name" class="form-control"
+                                    value="<?php echo htmlspecialchars($lastName); ?>" maxlength="100" required>
+                            </div>
 
-                        <!-- Photo Upload -->
-                        <div class="mb-3">
+                            <!-- Email -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Email Address <span class="text-danger">*</span>
+                                </label>
+                                <input type="email" name="email" class="form-control"
+                                    value="<?php echo htmlspecialchars($email); ?>" maxlength="150" required>
+                            </div>
 
-                            <label class="form-label">
-                                <?php echo $isEdit
-                                    ? "Upload New Photo (Optional)"
-                                    : "Student Photo (Optional)"; ?>
-                            </label>
+                            <!-- Phone -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="text" name="phone" class="form-control"
+                                    value="<?php echo htmlspecialchars($phone); ?>" maxlength="20"
+                                    placeholder="Enter 10-digit phone number">
+                            </div>
 
-                            <input type="file" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+                            <!-- Course -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Select Course <span class="text-danger">*</span>
+                                </label>
 
-                            <small class="text-muted">
+                                <select name="course_id" class="form-select" required>
+                                    <option value="">Select Course</option>
 
-                                Allowed: JPG, PNG, WEBP.
-                                Maximum size: 2 MB.
+                                    <?php while ($course = mysqli_fetch_assoc($courseResult)): ?>
+                                        <option value="<?php echo (int) $course["id"]; ?>"
+                                        <?php echo ($courseId === (string) $course["id"]) ? "selected" : ""; ?>>
+                                        <?php echo htmlspecialchars($course["course_name"]); ?>
+                                        </option>
+                                    <?php endwhile; ?>
 
-                                <?php if ($isEdit): ?>
-                                    Leave empty to keep the current photo.
-                                <?php endif; ?>
+                                </select>
+                            </div>
 
-                            </small>
+                            <!-- Gender -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Gender</label>
+
+                                <select name="gender" class="form-select">
+                                    <option value="">Select Gender</option>
+
+                                    <option value="Male"
+                                        <?php echo ($gender === "Male") ? "selected" : ""; ?>>Male</option>
+
+                                    <option value="Female"
+                                        <?php echo ($gender === "Female") ? "selected" : ""; ?>>Female</option>
+
+                                    <option value="Other"
+                                        <?php echo ($gender === "Other") ? "selected" : ""; ?>>Other</option>
+                                </select>
+                            </div>
+
+                            <!-- DOB -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Date of Birth</label>
+                                <input type="date" name="dob" class="form-control"
+                                    value="<?php echo htmlspecialchars($dob); ?>" max="<?php echo date('Y-m-d'); ?>">
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Status <span class="text-danger">*</span>
+                                </label>
+
+                                <select name="status" class="form-select" required>
+                                    <option value="Active"
+                                        <?php echo ($status === "Active") ? "selected" : ""; ?>>Active</option>
+
+                                    <option value="Inactive"
+                                        <?php echo ($status === "Inactive") ? "selected" : ""; ?>>Inactive</option>
+                                </select>
+                            </div>
+
+                            <!-- Address - Full Width -->
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Address</label>
+                                <textarea name="address" class="form-control"
+                                    rows="3"><?php echo htmlspecialchars($address); ?></textarea>
+                            </div>
+
+                            <!-- Current Photo -->
+                            <?php if ($isEdit && !empty($oldPhoto)): ?>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label">Current Student Photo</label>
+                                    <br>
+                                    <img
+                                        src="<?php echo $baseUrl; ?>/uploads/student_photos/<?php echo rawurlencode(basename($oldPhoto)); ?>"
+                                        alt="Student Photo" width="120" class="rounded border">
+                                </div>
+                            <?php endif; ?>
+
+                            <!-- Photo Upload -->
+                            <div class="col-12 mb-3">
+                                <label class="form-label">
+                                    <?php echo $isEdit
+                                        ? "Upload New Photo (Optional)"
+                                        : "Student Photo (Optional)"; ?>
+                                </label>
+
+                                <input type="file" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+
+                                <small class="text-muted">
+                                    Allowed: JPG, PNG, WEBP. Maximum size: 2 MB.
+                                    <?php if ($isEdit): ?>
+                                        Leave empty to keep the current photo.
+                                    <?php endif; ?>
+                                </small>
+                            </div>
 
                         </div>
 
-                        <!-- Status -->
-                        <div class="mb-3">
+                        <!-- Buttons -->
+                        <div class="mt-3">
 
-                            <label class="form-label">
-                                Status <span class="text-danger">*</span>
-                            </label>
-
-                            <select name="status" class="form-select" required>
-
-                                <option value="Active" <?php echo ($status === "Active") ? "selected" : ""; ?>
-                                >
-                                    Active
-                                </option>
-
-                                <option value="Inactive" <?php echo ($status === "Inactive") ? "selected" : ""; ?>
-                                >
-                                    Inactive
-                                </option>
-
-                            </select>
-
-                        </div>
-
-                        <!-- Submit Button -->
-                        <button type="submit" class="btn btn-primary">
-
-                            <?php echo $isEdit
-                                ? "Update Student"
-                                : "Register Student"; ?>
-
-                        </button>
-
-                        <!-- Cancel Button -->
-                        <?php if ($isModal): ?>
-
-                            <button type="button" class="btn btn-secondary"
-                                onclick="window.parent.closeStudentFormModal();">
-                                Cancel
+                            <button type="submit" class="btn btn-primary">
+                                <?php echo $isEdit ? "Update Student" : "Register Student"; ?>
                             </button>
 
-                        <?php else: ?>
+                            <?php if ($isModal): ?>
 
-                            <a href="<?php echo $baseUrl; ?>/admin/students/index.php" class="btn btn-secondary">
-                                Cancel
-                            </a>
+                                <button type="button" class="btn btn-secondary"
+                                    onclick="window.parent.closeStudentFormModal();">
+                                    Cancel
+                                </button>
 
-                        <?php endif; ?>
+                            <?php else: ?>
+
+                                <a href="<?php echo $baseUrl; ?>/admin/students/index.php" class="btn btn-secondary">
+                                    Cancel
+                                </a>
+
+                            <?php endif; ?>
+
+                        </div>
+
 
                     </form>
 
