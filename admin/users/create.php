@@ -363,21 +363,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 
                 // Modal Response
+                // Modal Response
                 if ($isModal) {
 
                     echo '<!DOCTYPE html>
-                    <html>
-                    <head>
-                        <meta charset="UTF-8">
-                    </head>
-                    <body>';
+    <html>
+    <head>
+        <meta charset="UTF-8">
+    </head>
+    <body>';
 
                     echo '<script>
-                        window.parent.postMessage(' . json_encode([
-                            "type" => "user-saved",
-                            "messageType" => $messageType
-                        ]) . ', window.location.origin);
-                    </script>';
+        window.parent.postMessage(' . json_encode([
+    "type" => "user-saved",
+    "action" => $messageType
+]) . ', window.location.origin);
+    </script>';
 
                     echo '</body></html>';
 
@@ -389,7 +390,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 // Normal Page Redirect
                 header(
                     "Location: " . $baseUrl .
-                    "/admin/users/index.php?" . $messageType . "=1"
+                        "/admin/users/index.php?" . $messageType . "=1"
                 );
 
                 exit();
@@ -438,21 +439,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 
                 // Modal Response
+                // Modal Response
                 if ($isModal) {
 
                     echo '<!DOCTYPE html>
-                    <html>
-                    <head>
-                        <meta charset="UTF-8">
-                    </head>
-                    <body>';
+    <html>
+    <head>
+        <meta charset="UTF-8">
+    </head>
+    <body>';
 
                     echo '<script>
-                        window.parent.postMessage({
-                            type: "user-saved",
-                            messageType: "created"
-                        }, window.location.origin);
-                    </script>';
+        window.parent.postMessage({
+            type: "user-saved",
+            action: "created"
+        }, window.location.origin);
+    </script>';
 
                     echo '</body></html>';
 
@@ -464,7 +466,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 // Normal Page Redirect
                 header(
                     "Location: " . $baseUrl .
-                    "/admin/users/index.php?created=1"
+                        "/admin/users/index.php?created=1"
                 );
 
                 exit();
@@ -503,6 +505,34 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
 
+    <style>
+        body.user-modal-page {
+            margin: 0;
+            padding: 12px;
+            background: #fff;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        body.user-modal-page .container-fluid {
+            width: 100%;
+            padding: 0 !important;
+        }
+
+        body.user-modal-page .container {
+            max-width: 100% !important;
+            padding: 0;
+        }
+
+        body.user-modal-page .card {
+            width: 100%;
+        }
+
+        body.user-modal-page .main-content {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+    </style>
 </head>
 
 
@@ -538,13 +568,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     <ul class="mb-0 mt-2">
 
-                        <?php foreach ($errors as $error): ?>
+                <?php foreach ($errors as $error): ?>
 
-                            <li>
-                                <?php echo htmlspecialchars($error); ?>
-                            </li>
+                    <li>
+                    <?php echo htmlspecialchars($error); ?>
+                    </li>
 
-                        <?php endforeach; ?>
+                <?php endforeach; ?>
 
                     </ul>
 
@@ -554,194 +584,134 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 
             <!-- USER FORM -->
-
             <div class="card shadow-sm">
-
                 <div class="card-body">
 
                     <form method="POST"
-                          action="<?php echo $baseUrl; ?>/admin/users/create.php<?php echo $isModal ? '?modal=1' : ''; ?><?php echo $isEdit ? ($isModal ? '&' : '?') . 'id=' . (int) $userId : ''; ?>"
-                          novalidate
-                          class="validation-form">
+                        action="<?php echo $baseUrl; ?>/admin/users/create.php<?php echo $isModal ? '?modal=1' : ''; ?><?php echo $isEdit ? ($isModal ? '&' : '?') . 'id=' . (int) $userId : ''; ?>"
+                        novalidate class="validation-form">
 
+                        <input type="hidden" name="csrf_token"
+                            value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
 
-                        <!-- CSRF TOKEN -->
+                        <div class="row">
 
-                        <input type="hidden"
-                               name="csrf_token"
-                               value="<?php echo htmlspecialchars(generateCSRFToken()); ?>">
+                            <!-- Full Name -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Full Name <span class="text-danger">*</span>
+                                </label>
 
+                                <input type="text" name="name" class="form-control"
+                                    value="<?php echo htmlspecialchars($name); ?>" maxlength="100" required>
+                            </div>
 
-                        <!-- FULL NAME -->
+                            <!-- Email -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Email Address <span class="text-danger">*</span>
+                                </label>
 
-                        <div class="mb-3">
+                                <input type="email" name="email" class="form-control"
+                                    value="<?php echo htmlspecialchars($email); ?>" maxlength="150" required>
+                            </div>
 
-                            <label class="form-label">
-                                Full Name <span class="text-danger">*</span>
-                            </label>
+                            <!-- Password -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <?php echo $isEdit
+                                        ? "New Password (Optional)"
+                                        : "Password"; ?>
 
-                            <input type="text"
-                                   name="name"
-                                   class="form-control"
-                                   value="<?php echo htmlspecialchars($name); ?>"
-                                   maxlength="100"
-                                   required>
+                                    <?php if (!$isEdit): ?>
+                                        <span class="text-danger">*</span>
+                                    <?php endif; ?>
+                                </label>
 
-                        </div>
+                                <input type="password" name="password" class="form-control" minlength="8"
+                                    <?php echo !$isEdit ? "required" : ""; ?>>
 
+                                <small class="text-muted">
+                                    <?php echo $isEdit
+                                        ? "Leave blank to keep the current password."
+                                        : "Password must contain at least 8 characters."; ?>
+                                </small>
+                            </div>
 
-                        <!-- EMAIL -->
+                            <!-- Role -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Select Role <span class="text-danger">*</span>
+                                </label>
 
-                        <div class="mb-3">
+                                <select name="role_id" class="form-select" required>
 
-                            <label class="form-label">
-                                Email Address <span class="text-danger">*</span>
-                            </label>
+                                    <option value="">Select Role</option>
 
-                            <input type="email"
-                                   name="email"
-                                   class="form-control"
-                                   value="<?php echo htmlspecialchars($email); ?>"
-                                   maxlength="150"
-                                   required>
+                                    <?php while ($role = mysqli_fetch_assoc($roleResult)): ?>
 
-                        </div>
-
-
-                        <!-- PASSWORD -->
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-
-                                <?php if ($isEdit): ?>
-
-                                    New Password (Optional)
-
-                                <?php else: ?>
-
-                                    Password <span class="text-danger">*</span>
-
-                                <?php endif; ?>
-
-                            </label>
-
-                            <input type="password"
-                                   name="password"
-                                   class="form-control"
-                                   minlength="8"
-                                   <?php echo !$isEdit ? "required" : ""; ?>>
-
-                            <small class="text-muted">
-
-                                <?php if ($isEdit): ?>
-
-                                    Leave blank to keep the current password.
-
-                                <?php else: ?>
-
-                                    Password must contain at least 8 characters.
-
-                                <?php endif; ?>
-
-                            </small>
-
-                        </div>
-
-
-                        <!-- ROLE -->
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Select Role <span class="text-danger">*</span>
-                            </label>
-
-                            <select name="role_id"
-                                    class="form-select"
-                                    required>
-
-                                <option value="">Select Role</option>
-
-                                <?php while ($role = mysqli_fetch_assoc($roleResult)): ?>
-
-                                    <option value="<?php echo (int) $role["id"]; ?>"
+                                        <option value="<?php echo (int) $role["id"]; ?>"
                                         <?php echo ($roleId === (string) $role["id"]) ? "selected" : ""; ?>>
 
                                         <?php echo htmlspecialchars($role["role_name"]); ?>
 
+                                        </option>
+
+                                    <?php endwhile; ?>
+
+                                </select>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Status <span class="text-danger">*</span>
+                                </label>
+
+                                <select name="status" class="form-select" required>
+
+                                    <option value="Active" <?php echo ($status === "Active") ? "selected" : ""; ?>>
+                                        Active
                                     </option>
 
-                                <?php endwhile; ?>
+                                    <option value="Inactive" <?php echo ($status === "Inactive") ? "selected" : ""; ?>>
+                                        Inactive
+                                    </option>
 
-                            </select>
-
-                        </div>
-
-
-                        <!-- STATUS -->
-
-                        <div class="mb-3">
-
-                            <label class="form-label">
-                                Status <span class="text-danger">*</span>
-                            </label>
-
-                            <select name="status"
-                                    class="form-select"
-                                    required>
-
-                                <option value="Active"
-                                    <?php echo ($status === "Active") ? "selected" : ""; ?>>
-                                    Active
-                                </option>
-
-                                <option value="Inactive"
-                                    <?php echo ($status === "Inactive") ? "selected" : ""; ?>>
-                                    Inactive
-                                </option>
-
-                            </select>
+                                </select>
+                            </div>
 
                         </div>
 
+                        <!-- Buttons -->
+                        <div class="mt-3">
 
-                        <!-- BUTTONS -->
-
-                        <button type="submit" class="btn btn-primary">
-
-                            <?php echo $isEdit ? "Update User" : "Create User"; ?>
-
-                        </button>
-
-
-                        <?php if ($isModal): ?>
-
-                            <button type="button"
-                                    class="btn btn-secondary"
-                                    onclick="window.parent.closeStudentFormModal()">
-
-                                Cancel
-
+                            <button type="submit" class="btn btn-primary">
+                                <?php echo $isEdit ? "Update User" : "Create User"; ?>
                             </button>
 
-                        <?php else: ?>
+                            <?php if ($isModal): ?>
 
-                            <a href="<?php echo $baseUrl; ?>/admin/users/index.php"
-                               class="btn btn-secondary">
+                                <button type="button" class="btn btn-secondary"
+                                    onclick="window.parent.closeUserFormModal();">
+                                    Cancel
+                                </button>
 
-                                Cancel
+                            <?php else: ?>
 
-                            </a>
+                                <a href="<?php echo $baseUrl; ?>/admin/users/index.php" class="btn btn-secondary">
+                                    Cancel
+                                </a>
 
-                        <?php endif; ?>
+                            <?php endif; ?>
 
+                        </div>
 
                     </form>
 
                 </div>
-
             </div>
+
 
         </div>
 

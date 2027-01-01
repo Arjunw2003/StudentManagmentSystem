@@ -98,12 +98,17 @@ if (!empty($token)) {
 $message = $_SESSION["login_error"] ?? "";
 unset($_SESSION["login_error"]);
 
+
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $email = trim($_POST["email"] ?? "");
+    $email = $_POST["email"] ?? "";
     $password = $_POST["password"] ?? "";
 
-    if (empty($email) || empty($password)) {
+    if ($email !== trim($email)) {
+
+        $message = "Please enter a valid email address.";
+
+    } elseif ($email === "" || $password === "") {
 
         $message = "Email and Password are required.";
 
@@ -122,7 +127,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     r.role_name
                 FROM users u
                 INNER JOIN roles r ON u.role_id = r.id
-                WHERE u.email = ?
+                WHERE BINARY u.email = BINARY ?
                 LIMIT 1";
 
         $stmt = mysqli_prepare($conn, $sql);
@@ -163,44 +168,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         mysqli_close($conn);
 
                         if ($roleName === "Admin") {
-
                             header("Location: ../admin/dashboard.php");
                             exit;
 
                         } elseif ($roleName === "Staff") {
-
                             header("Location: ../staff/dashboard.php");
                             exit;
 
                         } elseif ($roleName === "Viewer") {
-
                             header("Location: ../viewer/dashboard.php");
                             exit;
 
                         } else {
-
                             Auth::clearAccessTokenCookie();
                             $message = "Invalid user role.";
-
                         }
 
                     } else {
-
                         $message = "Unable to create login cookie.";
-
                     }
                 }
 
             } else {
-
                 $message = "Invalid email or password.";
-
             }
 
         } else {
-
             $message = "Invalid email or password.";
-
         }
 
         mysqli_stmt_close($stmt);
@@ -211,10 +205,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             header("Location: login.php");
             exit;
-
         }
     }
+
+    // Redirect validation errors
+    if (!empty($message)) {
+
+        $_SESSION["login_error"] = $message;
+
+        header("Location: login.php");
+        exit;
+    }
 }
+
 
 ?>
 
@@ -451,7 +454,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 <i class="bi bi-envelope-fill"></i>
                             </span>
 
-                            <input type="email" name="email" class="form-control" placeholder="Enter your email"
+                            <input type="text" name="email" class="form-control" placeholder="Enter your email"
                                 autocomplete="username" required>
 
                         </div>

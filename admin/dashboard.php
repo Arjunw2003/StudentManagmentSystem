@@ -1,31 +1,23 @@
+
 <?php
 
 require_once "../config/database.php";
 require_once "../functions/auth_functions.php";
 require_once "../functions/permission_functions.php";
 
-// ========================================
 // 1. Admin Authentication
-// ========================================
-
 $user = requireRole($conn, ["Admin"]);
 
 // Project Base URL
 $baseUrl = "/InternshipTask/StudentManagementSystem";
 
-// ========================================
 // 2. Initialize Statistics
-// ========================================
-
 $totalStudents = 0;
 $totalUsers = 0;
 $activeStudents = 0;
 $inactiveStudents = 0;
 
-// ========================================
 // 3. Fetch Dashboard Statistics
-// ========================================
-
 $statsQuery = "
     SELECT
         (SELECT COUNT(*) FROM students) AS total_students,
@@ -60,10 +52,7 @@ $inactiveStudents = (int) $stats["inactive_students"];
 
 mysqli_free_result($statsResult);
 
-// ========================================
 // 4. Permission Checks
-// ========================================
-
 $canViewStudents = hasPermission(
     $conn,
     $user,
@@ -99,255 +88,391 @@ $canViewUsers = hasPermission(
     <link rel="stylesheet" href="../assets/css/style.css">
 
     <!-- Role Dashboard CSS -->
-    <link rel="stylesheet" href="../assets/css/role-dashboard.css">
-
 </head>
 
 <body>
 
-    <!-- Sidebar -->
+
+    <!-- SIDEBAR -->
+
     <?php include "../includes/sidebar.php"; ?>
 
+
+    <!-- MAIN CONTENT -->
     <div class="main-content">
 
-        <div class="role-dashboard">
+        <!-- HEADER -->
+        <?php
+
+        require_once __DIR__ . "/../includes/header.php";
+        ?>
+
+        <!-- DASHBOARD CONTENT -->
+        <div class="container-fluid admin-dashboard">
+
 
             <!-- ========================================
-                 5. Welcome Section
+                 5. WELCOME SECTION
             ======================================== -->
 
-            <div class="role-welcome">
 
-                <h2>
-                    <i class="bi bi-speedometer2 me-2"></i>
+            <!-- WELCOME SECTION -->
+            <div class="admin-welcome">
 
-                    Welcome,
-                    <?php echo htmlspecialchars($user["name"]); ?>!
-                </h2>
+                <div class="welcome-content">
+
+                    <span class="welcome-label">
+                        <i class="bi bi-shield-check me-1"></i>
+                        ADMINISTRATOR PANEL
+                    </span>
+
+                    <h2>
+                        Welcome back,
+                        <?php echo htmlspecialchars($user["name"]); ?>!
+                        <span class="welcome-emoji">👋</span>
+                    </h2>
+
+                    <p>
+                        Manage students, users and monitor your Student Management
+                        System from one place.
+                    </p>
+
+                </div>
+
+                <div class="welcome-icon">
+                    <i class="bi bi-speedometer2"></i>
+                </div>
+
+            </div>
+
+
+            <!-- DASHBOARD HEADING -->
+            <div class="dashboard-heading">
+
+                <div>
+                    <h3 class="section-heading mb-1">
+                        <i class="bi bi-grid-1x2-fill text-primary me-2"></i>
+                        Dashboard Overview
+                    </h3>
+
+                    <p class="section-subtitle mb-0">
+                        Monitor your student and user records from one place.
+                    </p>
+                </div>
+
+                <span class="dashboard-date">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    Admin Dashboard
+                </span>
+
+            </div>
+
+
+            <!-- STATISTICS CARDS -->
+            <div class="row g-3 mb-4 dashboard-stats">
+
+
+                <!-- TOTAL STUDENTS -->
+                <div class="col-xl-3 col-md-6 col-sm-6">
+
+                    <?php if ($canViewStudents): ?>
+                        <a href="<?php echo $baseUrl; ?>/admin/students/index.php"
+                            class="dashboard-stat-card student-total">
+                    <?php else: ?>
+                        <div class="dashboard-stat-card student-total disabled-card">
+                    <?php endif; ?>
+
+                            <div class="dashboard-card-top">
+
+                                <div class="dashboard-card-icon">
+                                    <i class="bi bi-mortarboard-fill"></i>
+                                </div>
+
+                                <span class="dashboard-card-tag">Students</span>
+
+                            </div>
+
+                            <div class="dashboard-card-info">
+                                <div class="dashboard-card-title">Total Students</div>
+
+                                <h3 class="dashboard-card-number">
+                                    <?php echo number_format($totalStudents); ?>
+                                </h3>
+                            </div>
+
+                            <div class="dashboard-card-footer">
+                                <span>View all students</span>
+                                <i class="bi bi-arrow-up-right-circle-fill"></i>
+                            </div>
+
+                            <?php if ($canViewStudents): ?>
+                                </a>
+                            <?php else: ?>
+                                </div>
+                            <?php endif; ?>
+
+            </div>
+
+
+            <!-- TOTAL USERS -->
+            <div class="col-xl-3 col-md-6 col-sm-6">
+
+                <?php if ($canViewUsers): ?>
+                    <a href="<?php echo $baseUrl; ?>/admin/users/index.php" class="dashboard-stat-card user-total">
+                <?php else: ?>
+                    <div class="dashboard-stat-card user-total disabled-card">
+                <?php endif; ?>
+
+                        <div class="dashboard-card-top">
+
+                            <div class="dashboard-card-icon">
+                                <i class="bi bi-people-fill"></i>
+                            </div>
+
+                            <span class="dashboard-card-tag">Accounts</span>
+
+                        </div>
+
+                        <div class="dashboard-card-info">
+                            <div class="dashboard-card-title">Total Users</div>
+
+                            <h3 class="dashboard-card-number">
+                                <?php echo number_format($totalUsers); ?>
+                            </h3>
+                        </div>
+
+                        <div class="dashboard-card-footer">
+                            <span>View all users</span>
+                            <i class="bi bi-arrow-up-right-circle-fill"></i>
+                        </div>
+
+                        <?php if ($canViewUsers): ?>
+                            </a>
+                        <?php else: ?>
+                            </div>
+                        <?php endif; ?>
+
+        </div>
+
+
+        <!-- ACTIVE STUDENTS -->
+        <div class="col-xl-3 col-md-6 col-sm-6">
+
+            <?php if ($canViewStudents): ?>
+                <a href="<?php echo $baseUrl; ?>/admin/students/index.php" class="dashboard-stat-card student-active">
+            <?php else: ?>
+                <div class="dashboard-stat-card student-active disabled-card">
+            <?php endif; ?>
+
+                    <div class="dashboard-card-top">
+
+                        <div class="dashboard-card-icon">
+                            <i class="bi bi-person-check-fill"></i>
+                        </div>
+
+                        <span class="dashboard-card-tag">Active</span>
+
+                    </div>
+
+                    <div class="dashboard-card-info">
+                        <div class="dashboard-card-title">Active Students</div>
+
+                        <h3 class="dashboard-card-number">
+                            <?php echo number_format($activeStudents); ?>
+                        </h3>
+                    </div>
+
+                    <div class="dashboard-card-footer">
+                        <span>View student records</span>
+                        <i class="bi bi-arrow-up-right-circle-fill"></i>
+                    </div>
+
+                    <?php if ($canViewStudents): ?>
+                        </a>
+                    <?php else: ?>
+                        </div>
+                    <?php endif; ?>
+
+    </div>
+
+
+    <!-- INACTIVE STUDENTS -->
+    <div class="col-xl-3 col-md-6 col-sm-6">
+
+        <?php if ($canViewStudents): ?>
+            <a href="<?php echo $baseUrl; ?>/admin/students/index.php" class="dashboard-stat-card student-inactive">
+        <?php else: ?>
+            <div class="dashboard-stat-card student-inactive disabled-card">
+        <?php endif; ?>
+
+                <div class="dashboard-card-top">
+
+                    <div class="dashboard-card-icon">
+                        <i class="bi bi-person-x-fill"></i>
+                    </div>
+
+                    <span class="dashboard-card-tag">Inactive</span>
+
+                </div>
+
+                <div class="dashboard-card-info">
+                    <div class="dashboard-card-title">Inactive Students</div>
+
+                    <h3 class="dashboard-card-number">
+                        <?php echo number_format($inactiveStudents); ?>
+                    </h3>
+                </div>
+
+                <div class="dashboard-card-footer">
+                    <span>View student records</span>
+                    <i class="bi bi-arrow-up-right-circle-fill"></i>
+                </div>
+
+                <?php if ($canViewStudents): ?>
+                    </a>
+                <?php else: ?>
+                    </div>
+                <?php endif; ?>
+
+    </div>
+
+    </div>
+
+
+    <!-- ADMIN INFORMATION -->
+    <div class="admin-info-card">
+
+        <div class="admin-info-header">
+
+            <div class="admin-info-icon">
+                <i class="bi bi-info-circle-fill"></i>
+            </div>
+
+            <div>
+                <h5>Admin Information</h5>
+                <p>System administrator account details</p>
+            </div>
+
+            <span class="admin-role-badge ms-auto">
+                <i class="bi bi-shield-fill-check me-1"></i>
+                Administrator
+            </span>
+
+        </div>
+
+        <div class="admin-info-body">
+
+            <div class="admin-info-item">
+
+                <div class="admin-info-item-icon">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+
+                <div>
+                    <small>Logged in as</small>
+                    <strong>
+                        <?php echo htmlspecialchars($user["name"]); ?>
+                    </strong>
+                </div>
+
+            </div>
+
+            <div class="admin-info-item">
+
+                <div class="admin-info-item-icon">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+
+                <div>
+                    <small>Account Role</small>
+                    <strong>Administrator</strong>
+                </div>
+
+            </div>
+
+            <div class="admin-info-item">
+
+                <div class="admin-info-item-icon">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+
+                <div>
+                    <small>Account Access</small>
+                    <strong>Full Admin Panel</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================================
+                 8. ADMIN INFORMATION
+            ======================================== -->
+
+    <div class="admin-info-card">
+
+        <div class="d-flex align-items-center gap-3">
+
+            <div class="info-icon">
+
+                <i class="bi bi-info-circle-fill"></i>
+
+            </div>
+
+            <div>
+
+                <h5 class="mb-1">
+
+                    Admin Information
+
+                </h5>
 
                 <p>
-                    Admin Dashboard - Manage students, users and monitor system activities.
+
+                    You are logged in as an Administrator. Manage and monitor your Student Management System.
+
                 </p>
 
             </div>
 
-            <!-- ========================================
-                 6. Dashboard Heading
-            ======================================== -->
+        </div>
 
-            <h3 class="role-section-title">
-                Dashboard Overview
-            </h3>
 
-            <p class="role-section-subtitle">
-                Monitor your student and user records from one place.
-            </p>
+        <hr class="my-3">
 
-            <!-- ========================================
-                 7. Statistics Cards
-            ======================================== -->
 
-            <div class="row g-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
 
-                <!-- Total Students -->
+            <div class="text-muted small">
 
-                <div class="col-xl-3 col-md-6">
+                <i class="bi bi-person-circle me-1"></i>
 
-                    <?php if ($canViewStudents): ?>
+                Logged in as:
 
-                        <a href="<?php echo $baseUrl; ?>/admin/students/index.php" class="role-stat-link">
+                <strong>
 
-                        <?php else: ?>
+                    <?php echo htmlspecialchars($user["name"]); ?>
 
-                            <div class="role-stat-link">
-
-                            <?php endif; ?>
-
-                            <div class="role-stat-card">
-
-                                <div class="role-stat-icon role-icon-blue">
-                                    <i class="bi bi-mortarboard-fill"></i>
-                                </div>
-
-                                <h6>Total Students</h6>
-
-                                <h3>
-                                    <?php echo number_format($totalStudents); ?>
-                                </h3>
-
-                                <small>
-                                    View all students
-                                    <i class="bi bi-arrow-up-right"></i>
-                                </small>
-
-                            </div>
-
-                            <?php if ($canViewStudents): ?>
-
-                        </a>
-
-                    <?php else: ?>
-
-                    </div>
-
-                <?php endif; ?>
+                </strong>
 
             </div>
 
-            <!-- Total Users -->
 
-            <div class="col-xl-3 col-md-6">
+            <span class="admin-role-badge">
 
-                <?php if ($canViewUsers): ?>
+                <i class="bi bi-shield-fill-check me-1"></i>
 
-                    <a href="<?php echo $baseUrl; ?>/admin/users/index.php" class="role-stat-link">
+                Administrator
 
-                    <?php else: ?>
-
-                        <div class="role-stat-link">
-
-                        <?php endif; ?>
-
-                        <div class="role-stat-card">
-
-                            <div class="role-stat-icon role-icon-purple">
-                                <i class="bi bi-people-fill"></i>
-                            </div>
-
-                            <h6>Total Users</h6>
-
-                            <h3>
-                                <?php echo number_format($totalUsers); ?>
-                            </h3>
-
-                            <small>
-                                View all users
-                                <i class="bi bi-arrow-up-right"></i>
-                            </small>
-
-                        </div>
-
-                        <?php if ($canViewUsers): ?>
-
-                    </a>
-
-                <?php else: ?>
-
-                </div>
-
-            <?php endif; ?>
+            </span>
 
         </div>
 
-        <!-- Active Students -->
-
-        <div class="col-xl-3 col-md-6">
-
-            <?php if ($canViewStudents): ?>
-
-                <a href="<?php echo $baseUrl; ?>/admin/students/index.php?status=Active" class="role-stat-link">
-
-                <?php else: ?>
-
-                    <div class="role-stat-link">
-
-                    <?php endif; ?>
-
-                    <div class="role-stat-card">
-
-                        <div class="role-stat-icon role-icon-green">
-                            <i class="bi bi-person-check-fill"></i>
-                        </div>
-
-                        <h6>Active Students</h6>
-
-                        <h3>
-                            <?php echo number_format($activeStudents); ?>
-                        </h3>
-
-                        <small>
-                            View active students
-                            <i class="bi bi-arrow-up-right"></i>
-                        </small>
-
-                    </div>
-
-                    <?php if ($canViewStudents): ?>
-
-                </a>
-
-            <?php else: ?>
-
-            </div>
-
-        <?php endif; ?>
-
     </div>
 
-    <!-- Inactive Students -->
-
-    <div class="col-xl-3 col-md-6">
-
-        <?php if ($canViewStudents): ?>
-
-            <a href="<?php echo $baseUrl; ?>/admin/students/index.php?status=Inactive" class="role-stat-link">
-
-            <?php else: ?>
-
-                <div class="role-stat-link">
-
-                <?php endif; ?>
-
-                <div class="role-stat-card">
-
-                    <div class="role-stat-icon role-icon-red">
-                        <i class="bi bi-person-x-fill"></i>
-                    </div>
-
-                    <h6>Inactive Students</h6>
-
-                    <h3>
-                        <?php echo number_format($inactiveStudents); ?>
-                    </h3>
-
-                    <small>
-                        View inactive students
-                        <i class="bi bi-arrow-up-right"></i>
-                    </small>
-
-                </div>
-
-                <?php if ($canViewStudents): ?>
-
-            </a>
-
-        <?php else: ?>
-
-        </div>
-
-    <?php endif; ?>
-
-    </div>
-
-    </div>
-
-    <!-- ========================================
-                 8. Dashboard Information
-            ======================================== -->
-
-    <div class="role-action-card">
-
-        <h5>
-            <i class="bi bi-info-circle-fill text-primary me-2"></i>
-            Admin Information
-        </h5>
-
-        <p>
-            You are logged in as an Administrator.
-            Manage and monitor your Student Management System.
-        </p>
-
-    </div>
 
     </div>
 
@@ -359,9 +484,7 @@ $canViewUsers = hasPermission(
 
 <?php
 
-// ========================================
 // 9. Close Database Connection
-// ========================================
 
 mysqli_close($conn);
 
