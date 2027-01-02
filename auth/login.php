@@ -84,7 +84,6 @@ if (!empty($token)) {
             } else {
                 mysqli_stmt_close($stmt);
             }
-
         }
     }
 
@@ -98,15 +97,18 @@ if (!empty($token)) {
 $message = $_SESSION["login_error"] ?? "";
 unset($_SESSION["login_error"]);
 
-
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $email = $_POST["email"] ?? "";
     $password = $_POST["password"] ?? "";
 
+    // ======================================
+    // EMAIL AND PASSWORD VALIDATION
+    // ======================================
+
     if ($email !== trim($email)) {
 
-        $message = "Please enter a valid email address.";
+        $message = "Email must not contain leading or trailing spaces.";
 
     } elseif ($email === "" || $password === "") {
 
@@ -117,6 +119,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $message = "Please enter a valid email address.";
 
     } else {
+
+        // ==================================
+        // FETCH USER DETAILS
+        // ==================================
 
         $sql = "SELECT
                     u.id,
@@ -150,6 +156,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $roleName
         );
 
+        // ==================================
+        // VERIFY USER CREDENTIALS
+        // ==================================
+
         if (mysqli_stmt_fetch($stmt)) {
 
             if (password_verify($password, $hashedPassword)) {
@@ -160,6 +170,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 } else {
 
+                    // Generate JWT Access Token
                     $accessToken = Auth::generateAccessToken($userId);
 
                     if (Auth::setAccessTokenCookie($accessToken)) {
@@ -167,48 +178,54 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         mysqli_stmt_close($stmt);
                         mysqli_close($conn);
 
+                        // Role Based Redirection
                         if ($roleName === "Admin") {
+
                             header("Location: ../admin/dashboard.php");
                             exit;
 
                         } elseif ($roleName === "Staff") {
+
                             header("Location: ../staff/dashboard.php");
                             exit;
 
                         } elseif ($roleName === "Viewer") {
+
                             header("Location: ../viewer/dashboard.php");
                             exit;
 
                         } else {
+
                             Auth::clearAccessTokenCookie();
                             $message = "Invalid user role.";
                         }
 
                     } else {
+
                         $message = "Unable to create login cookie.";
+
                     }
                 }
 
             } else {
+
                 $message = "Invalid email or password.";
+
             }
 
         } else {
+
             $message = "Invalid email or password.";
+
         }
 
         mysqli_stmt_close($stmt);
-
-        if (!empty($message)) {
-
-            $_SESSION["login_error"] = $message;
-
-            header("Location: login.php");
-            exit;
-        }
     }
 
-    // Redirect validation errors
+    // ======================================
+    // REDIRECT WITH ERROR MESSAGE
+    // ======================================
+
     if (!empty($message)) {
 
         $_SESSION["login_error"] = $message;
@@ -217,7 +234,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit;
     }
 }
-
 
 ?>
 
@@ -405,9 +421,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             <div class="login-header">
 
                 <div class="login-logo">
-
                     <i class="bi bi-mortarboard-fill"></i>
-
                 </div>
 
                 <h3>Student Management</h3>
@@ -454,7 +468,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 <i class="bi bi-envelope-fill"></i>
                             </span>
 
-                            <input type="text" name="email" class="form-control" placeholder="Enter your email"
+                            <input type="email" name="email" class="form-control" placeholder="Enter your email"
                                 autocomplete="username" required>
 
                         </div>
@@ -481,7 +495,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             <button type="button" class="password-toggle" id="togglePassword"
                                 aria-label="Show password">
 
-                                <i class="bi bi-eye" id="eyeIcon"></i>
+                                <i class="bi bi-eye-slash" id="eyeIcon"></i>
 
                             </button>
 
@@ -525,28 +539,30 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <script>
         const passwordInput = document.getElementById("password");
-
         const togglePassword = document.getElementById("togglePassword");
-
         const eyeIcon = document.getElementById("eyeIcon");
 
         togglePassword.addEventListener("click", function () {
 
-            if (passwordInput.type === "password") {
+            const isPasswordHidden = passwordInput.type === "password";
 
+            if (isPasswordHidden) {
+
+                // Show Password
                 passwordInput.type = "text";
 
-                eyeIcon.classList.remove("bi-eye");
-                eyeIcon.classList.add("bi-eye-slash");
+                eyeIcon.classList.remove("bi-eye-slash");
+                eyeIcon.classList.add("bi-eye");
 
                 togglePassword.setAttribute("aria-label", "Hide password");
 
             } else {
 
+                // Hide Password
                 passwordInput.type = "password";
 
-                eyeIcon.classList.remove("bi-eye-slash");
-                eyeIcon.classList.add("bi-eye");
+                eyeIcon.classList.remove("bi-eye");
+                eyeIcon.classList.add("bi-eye-slash");
 
                 togglePassword.setAttribute("aria-label", "Show password");
 

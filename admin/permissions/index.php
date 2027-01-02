@@ -59,6 +59,7 @@ mysqli_data_seek($result, 0);
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.3.6/css/dataTables.bootstrap5.min.css">
 
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -67,431 +68,21 @@ mysqli_data_seek($result, 0);
     <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
 
     <!-- Permission Page CSS -->
+
+
     <style>
-        /* =====================================
-           PAGE HEADER
-        ===================================== */
-
-        .permission-page-header {
-            margin-bottom: 18px;
+        .stat-card {
+            position: relative;
         }
 
-        .permission-page-header h2 {
-            font-size: 22px;
-            font-weight: 750;
-            color: #263449;
-        }
-
-        .permission-page-header p {
-            font-size: 12px;
-            color: #8792a3;
-        }
-
-
-        /* =====================================
-           WELCOME SECTION
-        ===================================== */
-
-        .permission-welcome {
-            background: linear-gradient(120deg, #eaf2ff, #f5f8ff);
-            border: 1px solid #dce8ff;
-            border-radius: 12px;
-            padding: 17px 20px;
-        }
-
-        .welcome-icon {
-            width: 44px;
-            height: 44px;
-            min-width: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #ffffff;
-            color: #2563eb;
-            border-radius: 11px;
-            font-size: 21px;
-            box-shadow: 0 2px 7px rgba(37, 99, 235, .10);
-            padding-left: 17px;
-        }
-
-        .permission-welcome h4 {
-            font-size: 17px;
-            font-weight: 700;
-            color: #24344d;
-        }
-
-        .permission-welcome p {
-            font-size: 12px;
-            color: #68778d;
-        }
-
-
-        /* =====================================
-           STATISTICS CARDS
-        ===================================== */
-
-        .stats-row .stat-card {
-            background: #ffffff;
-            padding: 9px 12px;
-            min-height: 60px;
-            border: 1px solid #edf0f5;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
-            transition: all .25s ease;
-        }
-
-        .stats-row .stat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 15px rgba(0, 0, 0, .08);
-        }
-
-        .stats-row .stat-blue {
-            border-left: 4px solid #3b82f6;
-        }
-
-        .stats-row .stat-green {
-            border-left: 4px solid #22a06b;
-        }
-
-        .stats-row .stat-red {
-            border-left: 4px solid #ef5350;
-        }
-
-        .stats-row .stat-icon {
-            width: 35px;
-            height: 35px;
-            min-width: 35px;
-            border-radius: 9px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 16px;
-        }
-
-        .stats-row .icon-blue {
-            background: #eaf2ff;
-            color: #2563eb;
-        }
-
-        .stats-row .icon-green {
-            background: #e6f7ef;
-            color: #15945b;
-        }
-
-        .stats-row .icon-red {
-            background: #fff0f0;
-            color: #e04444;
-        }
-
-        .stats-row .stat-label {
-            font-size: 11px;
-            font-weight: 600;
-            color: #778397;
-            margin-bottom: 2px;
-        }
-
-        .stats-row .stat-number {
-            font-size: 21px;
-            font-weight: 750;
-            line-height: 1;
-            color: #263449;
-        }
-
-        .stats-row .stat-badge {
-            padding: 4px 8px;
-            border-radius: 20px;
-            font-size: 9px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .stats-row .badge-blue {
-            background: #eaf2ff;
-            color: #2563eb;
-        }
-
-        .stats-row .badge-green {
-            background: #e6f7ef;
-            color: #15945b;
-        }
-
-        .stats-row .badge-red {
-            background: #fff0f0;
-            color: #e04444;
-        }
-
-
-        /* =====================================
-           USERS TABLE CARD
-        ===================================== */
-
-        .permission-users-card {
-            background: #ffffff;
-            border: 1px solid #edf0f5;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, .04);
-        }
-
-        .permission-table-header {
-            background: #ffffff;
-            padding: 15px 18px;
-            border-bottom: 1px solid #edf0f5;
-        }
-
-        .permission-table-header h5 {
-            font-size: 15px;
-            font-weight: 700;
-            color: #263449;
-        }
-
-        .permission-table-header small {
-            color: #8994a5;
-            font-size: 11px;
-        }
-
-        .permission-table-icon {
-            width: 38px;
-            height: 38px;
-            min-width: 38px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 10px;
-            background: #eaf2ff;
-            color: #2563eb;
-            font-size: 17px;
-        }
-
-        .permission-count-badge {
-            background: #eaf2ff;
-            color: #2563eb;
-            padding: 7px 12px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-
-        /* =====================================
-           TABLE DESIGN
-        ===================================== */
-
-        .permission-table {
-            border-collapse: separate;
-            border-spacing: 0;
-            width: 100%;
-        }
-
-        .permission-table thead th {
-            background: #f7f9fc;
-            color: #65738a;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .35px;
-            padding: 12px 15px;
-            border-bottom: 1px solid #e9edf3;
-            white-space: nowrap;
-        }
-
-        .permission-table tbody td {
-            padding: 11px 15px;
-            font-size: 12px;
-            color: #46546a;
-            border-bottom: 1px solid #f0f2f6;
-            vertical-align: middle;
-        }
-
-        .permission-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .permission-table tbody tr {
-            transition: background .2s ease;
-        }
-
-        .permission-table tbody tr:hover {
-            background: #f8faff;
-        }
-
-        .permission-id {
-            font-size: 12px;
-            font-weight: 700;
-            color: #718096;
-        }
-
-        .permission-user-name {
-            color: #27364b;
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        .permission-email {
-            font-size: 12px;
-            color: #64748b;
-            white-space: nowrap;
-        }
-
-
-        /* =====================================
-           USER AVATAR
-        ===================================== */
-
-        .permission-table .user-avatar {
-            width: 35px;
-            height: 35px;
-            min-width: 35px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #eaf2ff;
-            color: #2563eb;
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-
-        /* =====================================
-           ROLE BADGES
-        ===================================== */
-
-        .permission-role {
-            display: inline-flex;
-            align-items: center;
-            padding: 5px 10px;
-            border-radius: 20px;
-            font-size: 10px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .permission-role.role-staff {
-            background: #eaf2ff;
-            color: #2563eb;
-        }
-
-        .permission-role.role-viewer {
-            background: #e6f7ef;
-            color: #15945b;
-        }
-
-
-        /* =====================================
-           MANAGE BUTTON
-        ===================================== */
-
-        .manage-btn {
-            background: #edf3ff;
-            color: #2563eb;
-            border: 1px solid #dce7ff;
-            padding: 7px 11px;
-            border-radius: 7px;
-            font-size: 11px;
-            font-weight: 700;
-            white-space: nowrap;
-            transition: all .2s ease;
-        }
-
-        .manage-btn:hover {
-            background: #2563eb;
-            color: #ffffff;
-            border-color: #2563eb;
-            transform: translateY(-1px);
-        }
-
-
-        /* =====================================
-           EMPTY STATE
-        ===================================== */
-
-        .permission-empty-state {
-            text-align: center;
-            padding: 35px 15px;
-        }
-
-        .permission-empty-state .empty-icon {
-            width: 55px;
-            height: 55px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 12px;
-            border-radius: 15px;
-            background: #edf3ff;
-            color: #2563eb;
-            font-size: 24px;
-        }
-
-        .permission-empty-state h5 {
-            font-size: 15px;
-            font-weight: 700;
-            color: #344256;
-        }
-
-        .permission-empty-state p {
-            color: #8994a5;
-            font-size: 12px;
-        }
-
-
-        /* =====================================
-           RESPONSIVE DESIGN
-        ===================================== */
-
-        @media (max-width: 576px) {
-            .permission-page-header h2 {
-                font-size: 18px;
-            }
-
-            .permission-welcome {
-                padding: 13px;
-            }
-
-            .permission-welcome h4 {
-                font-size: 15px;
-            }
-
-            .permission-welcome p {
-                font-size: 10px;
-            }
-
-            .stats-row .stat-card {
-                padding: 8px;
-            }
-
-            .stats-row .stat-icon {
-                width: 30px;
-                height: 30px;
-                min-width: 30px;
-                font-size: 14px;
-            }
-
-            .stats-row .stat-label {
-                font-size: 10px;
-            }
-
-            .stats-row .stat-number {
-                font-size: 18px;
-            }
-
-            .stats-row .stat-badge {
-                display: none;
-            }
-
-            .permission-table-header {
-                padding: 12px;
-            }
-
-            .permission-table thead th,
-            .permission-table tbody td {
-                padding: 10px;
-            }
+        .stat-card .stat-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            left: auto;
+            z-index: 2;
         }
     </style>
-
 </head>
 
 
@@ -503,485 +94,539 @@ mysqli_data_seek($result, 0);
 
     <div class="main-content">
 
+        <!-- HEADER -->
+        <?php
+
+        require_once __DIR__ . "/../../includes/header.php";
+        ?>
+
         <div class="container-fluid">
+            <div class="user-page">
 
 
-            <!-- =====================================
+                <!-- =====================================
                  PAGE HEADER
             ====================================== -->
 
-            <div class="permission-page-header d-flex justify-content-between align-items-center">
-
-                <div>
-
-                    <h2 class="mb-1">
-
-                        <i class="bi bi-shield-lock-fill text-primary me-2"></i>
-
-                        Permission Management
-
-                    </h2>
-
-                    <p class="mb-0">
-                        Manage individual permissions for Staff and Viewer users.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- =====================================
-                 WELCOME SECTION
-            ====================================== -->
-
-            <div class="permission-welcome mb-3">
-
-                <div class="d-flex align-items-center gap-3">
-
-                    <div class="welcome-icon">
-
-                        <i class="bi bi-shield-lock-fill"></i>
-
-                    </div>
+                <div class="permission-page-header d-flex justify-content-between align-items-center">
 
                     <div>
 
-                        <h4 class="mb-1">
+                        <h2 class="mb-1">
+
+                            <i class="bi bi-shield-lock-fill text-primary me-2"></i>
+
                             Permission Management
-                        </h4>
+
+                        </h2>
 
                         <p class="mb-0">
-
-                            Welcome,
-                            <strong>
-                                <?php echo htmlspecialchars($user["name"]); ?>
-                            </strong>.
-
-                            Manage Staff and Viewer permissions.
-
+                            Manage individual permissions for Staff and Viewer users.
                         </p>
 
                     </div>
 
                 </div>
 
-            </div>
+
+                <!-- =====================================
+                 WELCOME SECTION
+            ====================================== -->
+
+                <div class="permission-welcome mb-3">
+
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="welcome-icon">
+
+                            <i class="bi bi-shield-lock-fill"></i>
+
+                        </div>
+
+                        <div>
+
+                            <h4 class="mb-1">
+                                Permission Management
+                            </h4>
+
+                            <p class="mb-0">
+
+                                Welcome,
+                                <strong>
+                                    <?php echo htmlspecialchars($user["name"]); ?>
+                                </strong>.
+
+                                Manage Staff and Viewer permissions.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
 
 
-            <!-- =====================================
+                <!-- =====================================
                  STATISTICS CARDS
             ====================================== -->
 
-            <div class="row g-2 mb-3 stats-row">
+                <div class="row g-2 mb-3 stats-row">
 
 
-                <!-- TOTAL USERS -->
+                    <!-- TOTAL USERS -->
 
-                <div class="col-xl-4 col-md-4 col-6">
+                    <div class="col-xl-4 col-md-4 col-6">
 
-                    <div class="stat-card stat-blue">
+                        <div class="stat-card stat-blue">
 
-                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center justify-content-between">
 
-                            <div class="d-flex align-items-center gap-3">
+                                <div class="d-flex align-items-center gap-3">
 
-                                <div class="stat-icon icon-blue">
+                                    <div class="stat-icon icon-blue">
 
-                                    <i class="bi bi-people-fill"></i>
+                                        <i class="bi bi-people-fill"></i>
+
+                                    </div>
+
+                                    <div>
+
+                                        <div class="stat-label">
+                                            Total Users
+                                        </div>
+
+                                        <div class="stat-number">
+                                            <?php echo $totalUsers; ?>
+                                        </div>
+
+                                    </div>
 
                                 </div>
 
-                                <div>
-
-                                    <div class="stat-label">
-                                        Total Users
-                                    </div>
-
-                                    <div class="stat-number">
-                                        <?php echo $totalUsers; ?>
-                                    </div>
-
-                                </div>
+                                <span class="stat-badge badge-blue">
+                                    All Users
+                                </span>
 
                             </div>
-
-                            <span class="stat-badge badge-blue">
-                                All Users
-                            </span>
 
                         </div>
 
                     </div>
 
-                </div>
 
+                    <!-- STAFF USERS -->
 
-                <!-- STAFF USERS -->
+                    <div class="col-xl-4 col-md-4 col-6">
 
-                <div class="col-xl-4 col-md-4 col-6">
+                        <div class="stat-card stat-green">
 
-                    <div class="stat-card stat-green">
+                            <div class="d-flex align-items-center justify-content-between">
 
-                        <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-3">
 
-                            <div class="d-flex align-items-center gap-3">
+                                    <div class="stat-icon icon-green">
 
-                                <div class="stat-icon icon-green">
+                                        <i class="bi bi-person-workspace"></i>
 
-                                    <i class="bi bi-person-workspace"></i>
+                                    </div>
+
+                                    <div>
+
+                                        <div class="stat-label">
+                                            Staff Users
+                                        </div>
+
+                                        <div class="stat-number">
+                                            <?php echo $totalStaff; ?>
+                                        </div>
+
+                                    </div>
 
                                 </div>
 
-                                <div>
-
-                                    <div class="stat-label">
-                                        Staff Users
-                                    </div>
-
-                                    <div class="stat-number">
-                                        <?php echo $totalStaff; ?>
-                                    </div>
-
-                                </div>
+                                <span class="stat-badge badge-green">
+                                    Staff
+                                </span>
 
                             </div>
-
-                            <span class="stat-badge badge-green">
-                                Staff
-                            </span>
 
                         </div>
 
                     </div>
 
-                </div>
 
+                    <!-- VIEWER USERS -->
 
-                <!-- VIEWER USERS -->
+                    <div class="col-xl-4 col-md-4 col-6">
 
-                <div class="col-xl-4 col-md-4 col-6">
+                        <div class="stat-card stat-red">
 
-                    <div class="stat-card stat-red">
+                            <div class="d-flex align-items-center justify-content-between">
 
-                        <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-3">
 
-                            <div class="d-flex align-items-center gap-3">
+                                    <div class="stat-icon icon-red">
 
-                                <div class="stat-icon icon-red">
+                                        <i class="bi bi-eye-fill"></i>
 
-                                    <i class="bi bi-eye-fill"></i>
+                                    </div>
+
+                                    <div>
+
+                                        <div class="stat-label">
+                                            Viewer Users
+                                        </div>
+
+                                        <div class="stat-number">
+                                            <?php echo $totalViewer; ?>
+                                        </div>
+
+                                    </div>
 
                                 </div>
 
-                                <div>
-
-                                    <div class="stat-label">
-                                        Viewer Users
-                                    </div>
-
-                                    <div class="stat-number">
-                                        <?php echo $totalViewer; ?>
-                                    </div>
-
-                                </div>
+                                <span class="stat-badge badge-red">
+                                    Viewer
+                                </span>
 
                             </div>
-
-                            <span class="stat-badge badge-red">
-                                Viewer
-                            </span>
 
                         </div>
 
                     </div>
 
+
                 </div>
 
 
-            </div>
-
-
-            <!-- =====================================
+                <!-- =====================================
                  USERS TABLE
             ====================================== -->
 
-            <div class="card permission-users-card">
 
+                <div class="card permission-users-card">
 
-                <!-- TABLE HEADER -->
+                    <!-- TABLE HEADER -->
+                    <div class="card-header permission-table-header">
 
-                <div class="card-header permission-table-header">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
 
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div class="d-flex align-items-center gap-3">
 
-                        <div class="d-flex align-items-center gap-3">
+                                <div class="permission-table-icon">
+                                    <i class="bi bi-people-fill"></i>
+                                </div>
 
-                            <div class="permission-table-icon">
-
-                                <i class="bi bi-people-fill"></i>
-
-                            </div>
-
-                            <div>
-
-                                <h5 class="mb-1">
-                                    Staff & Viewer Users
-                                </h5>
-
-                                <small>
-                                    Select a user to manage individual permissions.
-                                </small>
+                                <div>
+                                    <h5 class="mb-1">Staff & Viewer Users</h5>
+                                    <small>Select a user to manage individual permissions.</small>
+                                </div>
 
                             </div>
+
+                            <span class="permission-count-badge">
+                                <i class="bi bi-person-check-fill me-1"></i>
+                                <?php echo $totalUsers; ?> Users
+                            </span>
 
                         </div>
 
+                    </div>
 
-                        <span class="permission-count-badge">
+                    <!-- TABLE FILTERS -->
+                    <div class="student-table-filters">
 
-                            <i class="bi bi-person-check-fill me-1"></i>
+                        <!-- SEARCH -->
+                        <div class="filter-search">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="permissionSearch" class="form-control" placeholder="Search user...">
+                        </div>
 
-                            <?php echo $totalUsers; ?> Users
+                        <!-- ROLE FILTER -->
+                        <select id="permissionRoleFilter" class="form-select">
+                            <option value="">All Roles</option>
+                        </select>
 
-                        </span>
+                        <!-- RESET -->
+                        <button type="button" id="resetPermissionFilters" class="btn btn-light">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Reset
+                        </button>
 
                     </div>
 
-                </div>
+                    <!-- TABLE BODY -->
+                    <div class="card-body p-0">
 
+                        <div class="table-responsive">
 
-                <!-- TABLE BODY -->
+                            <table id="permissionUsersTable" class="table permission-table align-middle mb-0">
 
-                <div class="card-body p-0">
+                                <thead>
+                                    <tr>
+                                        <th width="65">ID</th>
+                                        <th>User Details</th>
+                                        <th>Email Address</th>
+                                        <th>Role</th>
+                                        <th class="text-center">Action</th>
+                                    </tr>
+                                </thead>
 
-                    <div class="table-responsive">
+                                <tbody>
 
-                        <table class="table permission-table align-middle mb-0">
+                                    <?php
 
+                                    $srNo = 1;
 
-                            <!-- TABLE HEAD -->
+                                    if ($totalUsers > 0):
 
-                            <thead>
+                                        while ($row = mysqli_fetch_assoc($result)):
 
-                                <tr>
+                                            ?>
 
-                                    <th width="65">ID</th>
+                                            <tr>
 
-                                    <th>User Details</th>
+                                                <!-- ID -->
+                                                <td>
+                                                    <span class="permission-id">
+                                            <?php echo $srNo++; ?>
+                                                    </span>
+                                                </td>
 
-                                    <th>Email Address</th>
+                                                <!-- USER DETAILS -->
+                                                <td>
 
-                                    <th>Role</th>
+                                                    <div class="d-flex align-items-center gap-2">
 
-                                    <th class="text-center">Action</th>
+                                                        <div class="user-avatar">
+                                            <?php
+                                            echo htmlspecialchars(
+                                                strtoupper(substr($row["name"], 0, 1))
+                                            );
+                                            ?>
+                                                        </div>
 
-                                </tr>
+                                                        <div>
 
-                            </thead>
-
-
-                            <!-- TABLE BODY -->
-
-                            <tbody>
-
-                                <?php
-
-                                $srNo = 1;
-
-                                if ($totalUsers > 0):
-
-                                    while ($row = mysqli_fetch_assoc($result)):
-
-                                        ?>
-
-                                        <tr>
-
-
-                                            <!-- ID -->
-
-                                            <td>
-
-                                                <span class="permission-id">
-
-                                        <?php echo $srNo++; ?>
-
-                                                </span>
-
-                                            </td>
-
-
-                                            <!-- USER DETAILS -->
-
-                                            <td>
-
-                                                <div class="d-flex align-items-center gap-2">
-
-                                                    <div class="user-avatar">
-
-                                        <?php
-
-                                        echo htmlspecialchars(
-                                            strtoupper(substr($row["name"], 0, 1))
-                                        );
-
-                                        ?>
-
-                                                    </div>
-
-
-                                                    <div>
-
-                                                        <div class="permission-user-name">
-
-                                        <?php
-
-                                        echo htmlspecialchars($row["name"]);
-                                        ?>
+                                                            <div class="permission-user-name">
+                                            <?php echo htmlspecialchars($row["name"]); ?>
+                                                            </div>
 
                                                         </div>
 
-                                                        <small class="text-muted">
+                                                    </div>
 
-                                                            ID:
-                                        <?php echo (int) $row["id"]; ?>
+                                                </td>
 
-                                                        </small>
+                                                <!-- EMAIL -->
+                                                <td>
+
+                                                    <div class="permission-email">
+
+                                                        <i class="bi bi-envelope me-1"></i>
+
+                                            <?php echo htmlspecialchars($row["email"]); ?>
 
                                                     </div>
 
-                                                </div>
+                                                </td>
 
-                                            </td>
+                                                <!-- ROLE -->
+                                                <td
+                                                    data-search="<?php echo htmlspecialchars($row['role_name'], ENT_QUOTES, 'UTF-8'); ?>">
 
+                                                    <span class="role-badge <?php echo $roleClass; ?>">
 
-                                            <!-- EMAIL -->
+                                                        <i class="bi bi-shield-check me-1"></i>
 
-                                            <td>
+                                            <?php echo htmlspecialchars($row["role_name"]); ?>
 
-                                                <div class="permission-email">
+                                                    </span>
 
-                                                    <i class="bi bi-envelope me-1"></i>
+                                                </td>
 
-                                        <?php
+                                                <!-- ACTION -->
+                                                <td class="text-center">
 
-                                        echo htmlspecialchars($row["email"]);
-                                        ?>
+                                                    <a
+                                                        href="<?php echo $baseUrl; ?>/admin/permissions/manage.php?user_id=<?php echo (int) $row["id"]; ?>"
+                                                        class="btn manage-btn">
+                                                        <i class="bi bi-shield-check me-1"></i>
+                                                        Manage Permissions
+                                                    </a>
 
-                                                </div>
+                                                </td>
 
-                                            </td>
+                                            </tr>
 
+                                            <?php
 
-                                            <!-- ROLE -->
+                                        endwhile;
 
-                                            <td>
-
-                                        <?php if ($row["role_name"] === "Staff"): ?>
-
-                                            <span class="permission-role role-staff">
-
-                                                <i class="bi bi-person-workspace me-1"></i>
-
-                                                Staff
-
-                                            </span>
-
-                                        <?php else: ?>
-
-                                            <span class="permission-role role-viewer">
-
-                                                <i class="bi bi-eye-fill me-1"></i>
-
-                                                Viewer
-
-                                            </span>
-
-                                        <?php endif; ?>
-
-                                            </td>
-
-
-                                            <!-- ACTION -->
-
-                                            <td class="text-center">
-
-                                                <a
-                                                    href="<?php echo $baseUrl; ?>/admin/permissions/manage.php?user_id=<?php echo (int) $row["id"]; ?>"
-                                                    class="btn manage-btn">
-
-                                                    <i class="bi bi-shield-check me-1"></i>
-
-                                                    Manage Permissions
-
-                                                </a>
-
-                                            </td>
-
-
-                                        </tr>
-
-                                        <?php
-
-                                    endwhile;
-
-                                else:
+                                    endif;
 
                                     ?>
 
+                                </tbody>
 
-                                    <!-- EMPTY STATE -->
+                            </table>
 
-                                    <tr>
-
-                                        <td colspan="5">
-
-                                            <div class="permission-empty-state">
-
-                                                <div class="empty-icon">
-
-                                                    <i class="bi bi-people"></i>
-
-                                                </div>
-
-                                                <h5>
-                                                    No Users Found
-                                                </h5>
-
-                                                <p class="mb-0">
-
-                                                    There are currently no Staff or Viewer users.
-
-                                                </p>
-
-                                            </div>
-
-                                        </td>
-
-                                    </tr>
-
-
-                                <?php endif; ?>
-
-
-                            </tbody>
-
-                        </table>
+                        </div>
 
                     </div>
 
                 </div>
 
+
             </div>
-
-
         </div>
 
     </div>
 
 
     <!-- Bootstrap JS -->
+
+    <!-- 1. jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- 2. Bootstrap -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- 3. DataTables -->
+    <script src="https://cdn.datatables.net/2.3.6/js/dataTables.min.js"></script>
+
+    <!-- 4. DataTables Bootstrap Integration -->
+    <script src="https://cdn.datatables.net/2.3.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <!-- 5. Custom JS -->
+    <script src="<?php echo $baseUrl; ?>/assets/js/script.js"></script>
+
+    <!-- 6. Permission Table JS -->
+    <script>
+        // तुझा पूर्ण DataTables JavaScript code इथे ठेव
+    </script>
+
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const tableElement = document.querySelector("#permissionUsersTable");
+
+            if (!tableElement) {
+                console.error("Permission Table not found!");
+                return;
+            }
+
+            if (typeof DataTable === "undefined") {
+                console.error("DataTables library is not loaded!");
+                return;
+            }
+
+            // INITIALIZE DATATABLE
+            const permissionTable = new DataTable("#permissionUsersTable", {
+
+                pageLength: 5,
+
+                lengthMenu: [5, 10, 25, 50],
+
+                searching: true,
+                ordering: true,
+                paging: true,
+                info: true,
+
+                autoWidth: false,
+
+                order: [],
+
+                layout: {
+                    topStart: "pageLength",
+                    topEnd: null,
+                    bottomStart: "info",
+                    bottomEnd: "paging"
+                },
+
+                columnDefs: [
+                    {
+                        targets: [4],
+                        orderable: false,
+                        searchable: false
+                    }
+                ],
+
+                language: {
+                    lengthMenu: "Show _MENU_ users",
+                    info: "Showing _START_ to _END_ of _TOTAL_ users",
+                    infoEmpty: "Showing 0 to 0 of 0 users",
+                    zeroRecords: "No matching users found",
+                    emptyTable: "No Staff or Viewer users available"
+                }
+
+            });
+
+
+            // SEARCH FUNCTIONALITY
+            const searchInput = document.getElementById("permissionSearch");
+
+            searchInput.addEventListener("input", function () {
+
+                permissionTable.search(this.value).draw();
+
+            });
+
+
+            // AUTOMATIC ROLE FILTER
+            const roleFilter = document.getElementById("permissionRoleFilter");
+
+            const roles = permissionTable
+                .column(3)
+                .nodes()
+                .toArray()
+                .map(cell => cell.textContent.replace(/\s+/g, " ").trim())
+                .filter(Boolean);
+
+            const uniqueRoles = [...new Set(roles)].sort();
+
+            uniqueRoles.forEach(role => {
+                roleFilter.add(new Option(role, role));
+            });
+
+            // ROLE FILTER
+            roleFilter.addEventListener("change", function () {
+
+                const value = this.value;
+
+                permissionTable
+                    .column(3)
+                    .search(
+                        value ? "^" + DataTable.util.escapeRegex(value) + "$" : "",
+                        { regex: true }
+                    )
+                    .draw();
+
+            });
+
+
+            // RESET FILTERS
+            document.getElementById("resetPermissionFilters")
+                .addEventListener("click", function () {
+
+                    searchInput.value = "";
+
+                    roleFilter.value = "";
+
+                    permissionTable.search("");
+
+                    permissionTable.columns().search("");
+
+                    permissionTable.draw();
+
+                });
+
+        });
+    </script>
+
 
 </body>
 

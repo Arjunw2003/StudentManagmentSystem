@@ -193,128 +193,18 @@ $csrfToken = generateCSRFToken();
     <!-- Custom CSS -->
     <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
 
+
     <style>
-        /* Student Form Modal */
-        #studentFormModal .student-form-modal-content {
-            height: 90vh;
-            overflow: hidden;
+        .stat-card {
+            position: relative;
         }
 
-        /* Header Fixed */
-        #studentFormModal .modal-header {
-            flex-shrink: 0;
-        }
-
-        /* Parent Body - No Scroll */
-        #studentFormModal .student-form-modal-body {
-            flex: 1;
-            min-height: 0;
-            overflow: hidden !important;
-        }
-
-        /* Iframe */
-        #studentFormModal #studentFormFrame {
-            display: block;
-            width: 100%;
-            height: 100%;
-            border: none;
-            overflow: auto;
-        }
-
-
-        /* Student Filter - Fixed Compact Layout */
-
-        .student-filter-card {
-            padding: 12px 14px;
-            width: 100%;
-            overflow: hidden;
-        }
-
-        .student-filter-row {
-            display: grid;
-            grid-template-columns: 1.5fr repeat(4, minmax(100px, 1fr)) auto;
-            gap: 8px;
-            align-items: center;
-            width: 100%;
-        }
-
-        .filter-search,
-        .filter-field {
-            min-width: 0;
-            width: 100%;
-        }
-
-        .student-filter-row .form-control,
-        .student-filter-row .form-select {
-            width: 100%;
-            height: 36px;
-            min-height: 36px;
-            padding: 5px 9px;
-            font-size: 12px;
-        }
-
-        .filter-actions {
-            display: flex;
-            gap: 6px;
-            white-space: nowrap;
-        }
-
-        .filter-actions .btn {
-            height: 36px;
-            padding: 6px 12px;
-            font-size: 12px;
-            border-radius: 7px;
-        }
-
-        /* Tablet */
-        @media (max-width: 1100px) {
-            .student-filter-row {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-
-            .filter-search {
-                grid-column: span 2;
-            }
-        }
-
-        /* Mobile */
-        @media (max-width: 576px) {
-            .student-filter-row {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .filter-search {
-                grid-column: span 2;
-            }
-
-            .filter-actions {
-                grid-column: span 2;
-            }
-
-            .filter-actions .btn {
-                flex: 1;
-            }
-        }
-
-        /* DataTables Dropdown Fix */
-        .student-page .dt-length select,
-        .student-page .dt-container .dt-input {
-            width: auto;
-            min-width: 65px;
-            height: 36px;
-            padding: 5px 28px 5px 10px;
-            margin: 0 6px;
-            font-size: 13px;
-            border: 1px solid #dce2eb;
-            border-radius: 8px;
-            cursor: pointer;
-            vertical-align: middle;
-        }
-
-        /* Dropdown Arrow Position */
-        .student-page .dt-length select {
-            background-position: right 9px center;
-            background-size: 12px;
+        .stat-card .stat-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            left: auto;
+            z-index: 2;
         }
     </style>
 
@@ -326,6 +216,12 @@ $csrfToken = generateCSRFToken();
     <?php include __DIR__ . "/../../includes/sidebar.php"; ?>
 
     <div class="main-content">
+
+        <!-- HEADER -->
+        <?php
+
+        require_once __DIR__ . "/../../includes/header.php";
+        ?>
 
         <div class="container-fluid student-page">
 
@@ -410,7 +306,7 @@ $csrfToken = generateCSRFToken();
             ====================================== -->
 
 
-            <div class="row g-2 mb-3">
+            <div class="row g-2 mb-3 stats-row">
 
                 <!-- Total Students -->
                 <div class="col-xl-4 col-md-4 col-6">
@@ -614,9 +510,6 @@ $csrfToken = generateCSRFToken();
                                 ?>
                                         </div>
 
-                                        <small class="text-muted">
-                                            ID: <?php echo (int) $student["id"]; ?>
-                                        </small>
                                     </td>
 
                                     <!-- EMAIL -->
@@ -640,7 +533,9 @@ $csrfToken = generateCSRFToken();
                                     </td>
 
                                     <!-- STATUS -->
-                                    <td>
+                                    <!-- STATUS -->
+                                    <td data-search="<?php echo htmlspecialchars($student['status']); ?>">
+
                                 <?php if ($student["status"] === "Active"): ?>
 
                                     <span class="status-badge status-active">
@@ -656,6 +551,7 @@ $csrfToken = generateCSRFToken();
                                     </span>
 
                                 <?php endif; ?>
+
                                     </td>
 
                                     <!-- ACTIONS -->
@@ -764,7 +660,6 @@ $csrfToken = generateCSRFToken();
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script src="https://cdn.datatables.net/2.3.6/js/dataTables.min.js"></script>
 
@@ -861,9 +756,11 @@ $csrfToken = generateCSRFToken();
 
             // STATUS FILTER
             document.getElementById("statusFilter").addEventListener("change", function () {
+
                 studentTable.column(7).search(this.value, {
                     exact: true
                 }).draw();
+
             });
 
 

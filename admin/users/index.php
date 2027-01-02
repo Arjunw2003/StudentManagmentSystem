@@ -84,286 +84,19 @@ $csrfToken = generateCSRFToken();
     <!-- Custom CSS -->
     <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
 
-
     <style>
-        /* ==========================================
-       USER FORM MODAL
-    ========================================== */
-
-        #userFormModal .user-form-modal-content {
-            height: 90vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
+        .stat-card {
+            position: relative;
         }
 
-        #userFormModal .modal-header {
-            flex-shrink: 0;
-        }
-
-        #userFormModal .user-form-modal-body {
-            flex: 1;
-            min-height: 0;
-            overflow: hidden !important;
-        }
-
-        #userFormModal #userFormFrame {
-            display: block;
-            width: 100%;
-            height: 100%;
-            border: none;
-            overflow: auto;
-        }
-
-
-        /* ==========================================
-       USER PAGE LAYOUT
-    ========================================== */
-
-        .user-page .stats-row {
-            margin-bottom: 20px;
-        }
-
-        .user-page .custom-card {
-            background: #ffffff;
-            border: none;
-            border-radius: 12px;
-            overflow: hidden;
-            margin-top: 20px;
-            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-        }
-
-        .user-page .custom-card-header {
-            min-height: 55px;
-            padding: 12px 16px;
-            margin-bottom: 0;
-            border-bottom: 1px solid #eeeeee;
-        }
-
-        .user-page .custom-card-header h5 {
-            font-size: 15px;
-            font-weight: 700;
-            color: #263445;
-            margin: 0;
-        }
-
-
-        /* ==========================================
-       USER TABLE
-    ========================================== */
-
-        .user-page .table-responsive {
-            padding: 0 14px 10px;
-            width: 100%;
-        }
-
-        .user-page .user-table {
-            width: 100%;
-            margin-bottom: 0;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-
-        .user-page .user-table thead th {
-            background: #f5f6fa;
-            color: #536174;
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding: 13px 12px;
-            border-bottom: 1px solid #e9edf2;
-            white-space: nowrap;
-        }
-
-        .user-page .user-table tbody td {
-            padding: 13px 12px;
-            height: 58px;
-            vertical-align: middle;
-            border-bottom: 1px solid #eeeeee;
-            color: #536174;
-            white-space: nowrap;
-        }
-
-        .user-page .user-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .user-page .user-table tbody tr:hover {
-            background-color: #fafbfe;
-        }
-
-
-        /* ==========================================
-       USER DETAILS
-    ========================================== */
-
-        .user-page .user-avatar {
-            width: 36px;
-            height: 36px;
-            min-width: 36px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #eaf1ff;
-            color: #2563eb;
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-        .user-page .user-name,
-        .user-page .student-name {
-            font-size: 13px;
-            font-weight: 700;
-            color: #263445;
-            margin-bottom: 3px;
-        }
-
-
-        /* ==========================================
-       ROLE AND STATUS BADGES
-    ========================================== */
-
-        .user-page .role-badge,
-        .user-page .status-badge {
-            display: inline-flex;
-            align-items: center;
-            border-radius: 20px;
-            padding: 5px 10px;
-            font-size: 11px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-
-        /* ==========================================
-       ACTION BUTTONS
-    ========================================== */
-
-        .user-page .action-btn {
-            width: 31px;
-            height: 31px;
-            border: none;
-            border-radius: 7px;
-            margin: 2px;
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-        }
-
-
-        /* ==========================================
-       DATATABLES
-    ========================================== */
-
-        .user-page .dt-container {
-            padding: 10px 14px;
-        }
-
-        .user-page .dt-layout-row {
-            align-items: center;
-            margin: 8px 0;
-        }
-
-        .user-page .dt-length,
-        .user-page .dt-info {
-            font-size: 13px;
-            color: #687386;
-        }
-
-        .user-page .dt-length select,
-        .user-page .dt-container .dt-input {
-            width: auto;
-            min-width: 65px;
-            height: 36px;
-            padding: 5px 28px 5px 10px;
-            margin: 0 6px;
-            font-size: 13px;
-            border: 1px solid #dce2eb;
-            border-radius: 8px;
-            cursor: pointer;
-            vertical-align: middle;
-        }
-
-        .user-page .dt-length select {
-            background-position: right 9px center;
-            background-size: 12px;
-        }
-
-        .user-page .dt-paging .pagination {
-            gap: 0;
-            margin-bottom: 0;
-        }
-
-        .user-page .dt-paging .page-link {
-            padding: 7px 12px;
-            font-size: 12px;
-            border-radius: 0;
-        }
-
-        .user-page .dt-paging .page-item:first-child .page-link {
-            border-radius: 7px 0 0 7px;
-        }
-
-        .user-page .dt-paging .page-item:last-child .page-link {
-            border-radius: 0 7px 7px 0;
-        }
-
-
-        /* ==========================================
-       RESPONSIVE DESIGN
-    ========================================== */
-
-        @media (max-width: 1100px) {
-            .user-page .custom-card-header {
-                padding: 12px;
-            }
-
-            .user-page .table-responsive {
-                padding: 0 10px 8px;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .user-page .stats-row {
-                margin-bottom: 15px;
-            }
-
-            .user-page .custom-card {
-                margin-top: 15px;
-            }
-
-            .user-page .dt-container {
-                padding: 10px;
-            }
-
-            .user-page .user-table thead th,
-            .user-page .user-table tbody td {
-                padding: 11px 10px;
-            }
-        }
-
-        @media (max-width: 576px) {
-            .user-page .custom-card-header {
-                align-items: flex-start !important;
-            }
-
-            .user-page .custom-card-header h5 {
-                font-size: 14px;
-            }
-
-            .user-page .dt-layout-row {
-                gap: 8px;
-            }
-
-            .user-page .dt-info {
-                font-size: 11px;
-            }
+        .stat-card .stat-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            left: auto;
+            z-index: 2;
         }
     </style>
-
-
 </head>
 
 <body>
@@ -372,6 +105,12 @@ $csrfToken = generateCSRFToken();
     <?php include __DIR__ . "/../../includes/sidebar.php"; ?>
 
     <div class="main-content">
+
+        <!-- HEADER -->
+        <?php
+
+        require_once __DIR__ . "/../../includes/header.php";
+        ?>
 
         <div class="container-fluid student-page user-page">
             <!-- ======================================
@@ -652,9 +391,6 @@ $csrfToken = generateCSRFToken();
                                 <?php echo htmlspecialchars($row["name"]); ?>
                                                 </div>
 
-                                                <small class="text-muted">
-                                                    ID: <?php echo (int) $row["id"]; ?>
-                                                </small>
 
                                             </div>
 
@@ -668,7 +404,8 @@ $csrfToken = generateCSRFToken();
                                     </td>
 
                                     <!-- ROLE -->
-                                    <td>
+                                    <td
+                                        data-search="<?php echo htmlspecialchars($row['role_name'], ENT_QUOTES, 'UTF-8'); ?>">
 
                                         <span class="role-badge <?php echo $roleClass; ?>">
 
@@ -681,7 +418,7 @@ $csrfToken = generateCSRFToken();
                                     </td>
 
                                     <!-- STATUS -->
-                                    <td>
+                                    <td data-search="<?php echo htmlspecialchars($row['status'], ENT_QUOTES, 'UTF-8'); ?>">
 
                                 <?php if ($row["status"] === "Active"): ?>
 
@@ -892,26 +629,30 @@ $csrfToken = generateCSRFToken();
             });
 
 
+            // ==========================================
             // AUTOMATIC ROLE DROPDOWN
+            // ==========================================
+
             const roleFilter = document.getElementById("roleFilter");
 
             const roles = userTable
                 .column(3)
                 .nodes()
                 .toArray()
-                .map(cell => cell.textContent.trim())
-                .filter(role => role !== "");
+                .map(cell => cell.getAttribute("data-search"))
+                .filter(role => role && role.trim() !== "");
 
             const uniqueRoles = [...new Set(roles)].sort();
 
             uniqueRoles.forEach(role => {
-
                 roleFilter.add(new Option(role, role));
-
             });
 
 
+            // ==========================================
             // ROLE FILTER
+            // ==========================================
+
             roleFilter.addEventListener("change", function () {
 
                 userTable.column(3).search(this.value, {
@@ -921,7 +662,10 @@ $csrfToken = generateCSRFToken();
             });
 
 
+            // ==========================================
             // STATUS FILTER
+            // ==========================================
+
             document.getElementById("userStatusFilter").addEventListener("change", function () {
 
                 userTable.column(4).search(this.value, {
